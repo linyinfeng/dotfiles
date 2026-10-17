@@ -48,6 +48,7 @@ in
           ++ groupNameIfPresent "input"
           ++ groupNameIfPresent "adbusers"
           ++ groupNameIfPresent "libvirtd"
+          ++ groupNameIfPresent "incus-admin"
           ++ groupNameIfPresent "transmission"
           ++ groupNameIfPresent "networkmanager"
           ++ groupNameIfPresent "tss"
