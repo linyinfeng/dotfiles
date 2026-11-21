@@ -28,8 +28,16 @@ resource "incus_instance" "windows" {
     # Pin to 5 full SMT cores (0-4 and their siblings 6-10) on the 6-core/12-thread
     # Ryzen 5 7500F (Core 0..5 -> 0/6, 1/7, 2/8, 3/9, 4/10, 5/11), leaving Core 5
     # (threads 5, 11) untouched by Windows for IncusOS and nixos real-time audio.
-    "limits.cpu"          = "0-4,6-10"
-    "limits.memory"       = "16GiB"
+    "limits.cpu"    = "0-4,6-10"
+    "limits.memory" = "16GiB"
+    # Back guest RAM with 2 MiB persistent hugepages (8192 pages on the host) to
+    # eliminate AMD NPT 4 KiB nested page-walk overhead and keep VFIO-pinned
+    # memory out of the host normal compaction pool.
+    "limits.memory.hugepages" = "true"
+    # Repeat Incus default -cpu flags (host,hv_passthrough,topoext,migratable=no,+invtsc)
+    # and add host-cache-info=on so Windows sees the real Zen 4 L1/L2/L3 cache topology
+    # instead of overriding Incus Hyper-V enlightenments and TSC flags.
+    "raw.qemu"            = "-cpu host,hv_passthrough,topoext,migratable=no,+invtsc,host-cache-info=on"
     "boot.autostart"      = "false"
     "security.secureboot" = "true"
   }

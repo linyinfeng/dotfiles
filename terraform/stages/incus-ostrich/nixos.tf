@@ -9,8 +9,12 @@ resource "incus_instance" "nixos" {
   running = false
 
   config = {
-    "limits.cpu"          = "12"
-    "limits.memory"       = "8GiB"
+    # Pin to physical Core 5 (threads 5, 11 on the 6-core/12-thread Ryzen 5 7500F)
+    # to isolate nixos audio and services from windows (threads 0-4, 6-10).
+    "limits.cpu" = "5,11"
+    # VFIO PCI passthrough pins the full guest RAM allocation; nixos uses ~2.3 GiB
+    # in practice, so 6 GiB frees 2 GiB on the 32 GiB host for IncusOS and ZFS ARC.
+    "limits.memory"       = "6GiB"
     "boot.autostart"      = "true"
     "security.secureboot" = "false"
   }
