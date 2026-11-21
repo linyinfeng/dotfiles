@@ -23,6 +23,10 @@ try {
     $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
     Register-ScheduledTask -TaskName 'Maintain Incus bootstrap' -Action $action -Trigger $trigger -Principal $principal -Force | Out-Null
 
+    # Fast Startup hibernates the kernel across shutdowns, which breaks PCI
+    # passthrough devices when Incus profiles change between boots.
+    New-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' -Name HiberbootEnabled -Value 0 -PropertyType DWord -Force | Out-Null
+
     # The initial installer autologon must not survive in the finished image.
     $winlogon = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
     Set-ItemProperty $winlogon AutoAdminLogon '0'
