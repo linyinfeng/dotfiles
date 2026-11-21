@@ -25,7 +25,10 @@ resource "incus_instance" "windows" {
   running = false
 
   config = {
-    "limits.cpu"          = "12"
+    # Pin to 5 full SMT cores (0-4 and their siblings 6-10) on the 6-core/12-thread
+    # Ryzen 5 7500F (Core 0..5 -> 0/6, 1/7, 2/8, 3/9, 4/10, 5/11), leaving Core 5
+    # (threads 5, 11) untouched by Windows for IncusOS and nixos real-time audio.
+    "limits.cpu"          = "0-4,6-10"
     "limits.memory"       = "16GiB"
     "boot.autostart"      = "false"
     "security.secureboot" = "true"
