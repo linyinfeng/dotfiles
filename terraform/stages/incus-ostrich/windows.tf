@@ -21,8 +21,6 @@ resource "incus_instance" "windows" {
   image = "windows-initial"
   profiles = [
     incus_profile.seat.name,
-    incus_profile.streaming.name,
-    incus_profile.audio.name,
   ]
   running = false
 
