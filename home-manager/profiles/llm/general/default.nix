@@ -34,9 +34,7 @@ let
       # what makes /model list the gateway's models instead of codex's own.
       # codex-wrapper resolves the release inside the home set above.
       exec ${codex-wrapper}/bin/codex \
-        -c 'model="aijws/gpt-6.1-sol"' \
         -c 'model_provider="li7g"' \
-        -c 'model_reasoning_effort="medium"' \
         -c 'model_providers.li7g.name="llm.li7g.com"' \
         -c 'model_providers.li7g.base_url="https://llm.li7g.com/v1"' \
         -c 'model_providers.li7g.env_key="LITELLM_API_KEY"' \
