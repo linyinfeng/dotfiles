@@ -4,6 +4,7 @@
     development = {
       documentation.enable = true;
       locales.enable = true;
+      shells.enable = true;
     };
     nix.nix-ld.enable = true;
     programs = {

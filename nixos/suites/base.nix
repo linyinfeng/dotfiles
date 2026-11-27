@@ -6,7 +6,6 @@
         kernel.latest.enable = true;
         systemd-initrd.enable = true;
       };
-      development.shells.enable = true;
       global-persistence.enable = true;
       programs.terminfo.enable = true;
       security = {
