@@ -23,14 +23,10 @@ in
 {
   config = lib.mkMerge [
     {
-      world.suites = {
-        development.enable = true;
-        overseaServer.enable = true;
-      };
+      world.suites.overseaServer.enable = true;
 
       # keep-sorted start
       world.profiles = {
-        i18n.input-method.enable = true;
         programs.tg-send.enable = true;
         services = {
           bird-lg.enable = true;
@@ -58,7 +54,6 @@ in
           vaultwarden.enable = true;
           well-known.enable = true;
         };
-        users.yinfeng.enable = true;
         virtualization.podman.enable = true;
       };
       # keep-sorted end
@@ -192,16 +187,6 @@ in
           ];
         };
       };
-    }
-
-    # user
-    {
-      home-manager.users.yinfeng =
-        { ... }:
-        {
-          world.users.yinfeng.common.enable = true;
-          world.suites.nonGraphical.enable = true;
-        };
     }
 
     # stateVersion
