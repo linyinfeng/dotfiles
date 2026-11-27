@@ -14,6 +14,7 @@
     "console=tty0"
     "console=ttyS0,115200"
   ];
+  boot.kernelModules = [ "kvm-intel" ];
   boot.initrd.availableKernelModules = [
     "ata_piix"
     "sd_mod"
