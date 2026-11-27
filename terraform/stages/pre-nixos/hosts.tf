@@ -28,6 +28,17 @@ locals {
       endpoints_v4 = [nonsensitive(data.sops_file.predefined.data["hkg0_network_address_v4"])]
       endpoints_v6 = [nonsensitive(data.sops_file.predefined.data["hkg0_network_address_v6"])]
     }
+    toucan = {
+      records = {
+        a = {
+          proxied = true
+          type    = "A"
+          value   = nonsensitive(data.sops_file.predefined.data["toucan_network_address_v4"])
+        }
+      }
+      host_indices = [5]
+      endpoints_v4 = [nonsensitive(data.sops_file.predefined.data["toucan_network_address_v4"])]
+    }
     nuc = {
       ddns_records = {
         a = {
@@ -73,17 +84,6 @@ locals {
       }
     }
     sparrow = {}
-    toucan = {
-      records = {
-        a = {
-          proxied = true
-          type    = "A"
-          value   = nonsensitive(data.sops_file.predefined.data["toucan_network_address_v4"])
-        }
-      }
-      host_indices = [5]
-      endpoints_v4 = [nonsensitive(data.sops_file.predefined.data["toucan_network_address_v4"])]
-    }
     # PLACEHOLDER new host
   }
 }
