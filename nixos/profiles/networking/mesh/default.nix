@@ -13,7 +13,8 @@ let
         null;
     ipsec.xfrmInterfaceId = 100000 + lib.elemAt hostData.host_indices 0;
   };
-  ipv4OnlyHosts = [ ];
+  # TODO Remove "toucan" once it has public IPv6 connectivity.
+  ipv4OnlyHosts = [ "toucan" ];
   bandwidthLimitedHosts = [ ];
 in
 lib.mkMerge [

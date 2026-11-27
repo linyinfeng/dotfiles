@@ -39,6 +39,10 @@ let
       key = "age1whz7hhsv34yqeksm4xf56u56rl7hvrwtt5mfu5pjhn89vmgpc5assefhlv";
       owned = true;
     };
+    toucan = {
+      key = "age1lqsyhlk7msjzj84kz7saxvk3nmz3xycuq73kysk68dq0uy2d89vstr7t60";
+      owned = true;
+    };
     # PLACEHOLDER new host
   };
 

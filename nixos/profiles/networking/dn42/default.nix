@@ -33,6 +33,7 @@ let
     "nuc".enable = false; # unmetered
     "ostrich".enable = false; # behind NAT
     "parrot".enable = false; # mobile
+    "toucan".enable = false; # unmetered
   };
   regionTable = {
     "hkg0" = {
@@ -56,6 +57,10 @@ let
     "parrot" = {
       region = null;
       country = null;
+    };
+    "toucan" = {
+      region = 42; # North America-E
+      country = 1124; # Canada
     };
   };
 in

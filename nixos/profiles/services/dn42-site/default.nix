@@ -20,6 +20,15 @@ let
         "Canada"
       ];
     };
+    toucan = {
+      comment = null;
+      provider = "ServaRICA";
+      location = [
+        "Montreal"
+        "Quebec"
+        "Canada"
+      ];
+    };
   };
   cfg = config.networking.dn42;
   asCfg = cfg.autonomousSystem;

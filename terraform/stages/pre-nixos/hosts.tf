@@ -73,6 +73,17 @@ locals {
       }
     }
     sparrow = {}
+    toucan = {
+      records = {
+        a = {
+          proxied = true
+          type    = "A"
+          value   = nonsensitive(data.sops_file.predefined.data["toucan_network_address_v4"])
+        }
+      }
+      host_indices = [9]
+      endpoints_v4 = [nonsensitive(data.sops_file.predefined.data["toucan_network_address_v4"])]
+    }
     # PLACEHOLDER new host
   }
 }

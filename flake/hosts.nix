@@ -227,6 +227,10 @@ in
       system = "x86_64-linux";
       extraModules = with inputs.nixos-hardware.nixosModules; [ common-gpu-nvidia-nonprime ];
     })
+    (mkHost {
+      name = "toucan";
+      system = "x86_64-linux";
+    })
     # PLACEHOLDER new host
 
     # Disabled hosts. Their configs are kept as `nixos/hosts/_<name>/` (the `_` prefix keeps
