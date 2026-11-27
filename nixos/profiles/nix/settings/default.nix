@@ -23,8 +23,8 @@ lib.mkMerge [
         "@wheel"
       ];
 
-      settings.keep-outputs = true;
-      settings.keep-derivations = true;
+      settings.keep-outputs = lib.mkDefault false;
+      settings.keep-derivations = lib.mkDefault false;
       settings.fallback = true;
 
       settings.use-xdg-base-directories = true;
