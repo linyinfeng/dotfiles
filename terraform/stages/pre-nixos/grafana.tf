@@ -60,10 +60,8 @@ resource "grafana_dashboard" "system" {
   config_json = file("${path.module}/../../grafana/dashboards/system.json")
   folder      = grafana_folder.infrastructure.uid
 }
-# The upstream dashboard (garage/script/telemetry/grafana-garage-dashboard-prometheus.json)
-# with its metric names adapted to the influx push path: telegraf's prometheus input
-# names the field after the metric type, so the series arrive as <metric>_counter /
-# <metric>_gauge, and the scrape's job label is replaced by output_bucket.
+# The upstream dashboard (garage/script/telemetry/grafana-garage-dashboard-prometheus.json),
+# fed by native Prometheus scraping and remote_write.
 resource "grafana_dashboard" "garage" {
   config_json = file("${path.module}/../../grafana/dashboards/garage.json")
   folder      = grafana_folder.infrastructure.uid
@@ -108,7 +106,7 @@ resource "grafana_rule_group" "infrastructure" {
           uid  = local.prometheus_uid
         }
         editorMode = "code"
-        expr       = "count(systemd_units_active_code{active=\"failed\"}) or vector(0)"
+        expr       = "sum(node_systemd_units{state=\"failed\"}) or vector(0)"
         instant    = true
         range      = false
         refId      = "Query"
@@ -192,7 +190,7 @@ resource "grafana_rule_group" "infrastructure" {
           uid  = local.prometheus_uid
         }
         editorMode = "code"
-        expr       = "count(http_response_result_code != 0) or vector(0)"
+        expr       = "count(probe_success == 0) or vector(0)"
         instant    = true
         range      = false
         refId      = "Query"

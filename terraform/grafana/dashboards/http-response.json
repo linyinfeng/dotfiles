@@ -68,11 +68,11 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "red",
                 "value": null
               },
               {
-                "color": "red",
+                "color": "green",
                 "value": 1
               }
             ]
@@ -113,7 +113,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "http_response_result_code{server=~\"$server\"}",
+          "expr": "probe_success{server=~\"$server\"}",
           "legendFormat": "{{server}}",
           "range": true,
           "instant": false,
@@ -233,7 +233,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "http_response_response_time{server=~\"$server\"}",
+          "expr": "probe_duration_seconds{server=~\"$server\"}",
           "legendFormat": "{{server}}",
           "range": true,
           "instant": false,
@@ -260,14 +260,14 @@
           "type": "prometheus",
           "uid": "grafanacloud-prom"
         },
-        "definition": "label_values(http_response_response_time, server)",
+        "definition": "label_values(probe_duration_seconds, server)",
         "hide": 0,
         "includeAll": true,
         "multi": true,
         "name": "server",
         "options": [],
         "query": {
-          "query": "label_values(http_response_response_time, server)",
+          "query": "label_values(probe_duration_seconds, server)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery"
         },
         "refresh": 2,

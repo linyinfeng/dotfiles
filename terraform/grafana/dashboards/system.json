@@ -155,7 +155,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "count(systemd_units_active_code{host=~\"$host\", active=\"failed\"}) or vector(0)",
+          "expr": "sum(node_systemd_units{host=~\"$host\", state=\"failed\"}) or vector(0)",
           "legendFormat": "Failed",
           "range": false,
           "instant": true,
@@ -167,7 +167,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "count(systemd_units_active_code{host=~\"$host\", active=~\"reloading|activating|deactivating\"}) or vector(0)",
+          "expr": "sum(node_systemd_units{host=~\"$host\", state=~\"activating|deactivating\"}) or vector(0)",
           "legendFormat": "Jobs",
           "range": false,
           "instant": true,
@@ -251,7 +251,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "system_uptime{host=~\"$host\"}",
+          "expr": "time() - node_boot_time_seconds{host=~\"$host\"}",
           "legendFormat": "{{host}}",
           "range": false,
           "instant": true,
@@ -372,7 +372,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "count(systemd_units_active_code{host=~\"$host\", active=\"failed\"}) or vector(0)",
+          "expr": "sum(node_systemd_units{host=~\"$host\", state=\"failed\"}) or vector(0)",
           "legendFormat": "Failed",
           "range": false,
           "instant": true,
@@ -384,7 +384,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "count(systemd_units_active_code{host=~\"$host\", active=~\"reloading|activating|deactivating\"}) or vector(0)",
+          "expr": "sum(node_systemd_units{host=~\"$host\", state=~\"activating|deactivating\"}) or vector(0)",
           "legendFormat": "Jobs",
           "range": false,
           "instant": true,
@@ -484,7 +484,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "100 - cpu_usage_idle{host=~\"$host\", cpu=\"cpu-total\"}",
+          "expr": "100 * (1 - avg by (host) (rate(node_cpu_seconds_total{host=~\"$host\", mode=\"idle\"}[$__rate_interval])))",
           "legendFormat": "total",
           "range": true,
           "instant": false,
@@ -548,7 +548,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "system_load1{host=~\"$host\"}",
+          "expr": "node_load1{host=~\"$host\"}",
           "legendFormat": "load1",
           "range": false,
           "instant": true,
@@ -612,7 +612,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "system_load5{host=~\"$host\"}",
+          "expr": "node_load5{host=~\"$host\"}",
           "legendFormat": "load5",
           "range": false,
           "instant": true,
@@ -705,7 +705,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "processes_running{host=~\"$host\"}",
+          "expr": "node_procs_running{host=~\"$host\"}",
           "legendFormat": "running",
           "range": true,
           "instant": false,
@@ -717,35 +717,11 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "processes_blocked{host=~\"$host\"}",
+          "expr": "node_procs_blocked{host=~\"$host\"}",
           "legendFormat": "blocked",
           "range": true,
           "instant": false,
           "refId": "blocked"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "grafanacloud-prom"
-          },
-          "editorMode": "code",
-          "expr": "processes_idle{host=~\"$host\"}",
-          "legendFormat": "idle",
-          "range": true,
-          "instant": false,
-          "refId": "idle"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "grafanacloud-prom"
-          },
-          "editorMode": "code",
-          "expr": "processes_unknown{host=~\"$host\"}",
-          "legendFormat": "unknown",
-          "range": true,
-          "instant": false,
-          "refId": "unknown"
         }
       ],
       "title": "Processes",
@@ -805,7 +781,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "system_load15{host=~\"$host\"}",
+          "expr": "node_load15{host=~\"$host\"}",
           "legendFormat": "load15",
           "range": false,
           "instant": true,
@@ -1020,7 +996,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "mem_used{host=~\"$host\"}",
+          "expr": "node_memory_MemTotal_bytes{host=~\"$host\"} - node_memory_MemFree_bytes{host=~\"$host\"} - node_memory_Buffers_bytes{host=~\"$host\"} - node_memory_Cached_bytes{host=~\"$host\"}",
           "legendFormat": "used",
           "range": true,
           "instant": false,
@@ -1032,7 +1008,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "mem_buffered{host=~\"$host\"}",
+          "expr": "node_memory_Buffers_bytes{host=~\"$host\"}",
           "legendFormat": "buffered",
           "range": true,
           "instant": false,
@@ -1044,7 +1020,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "mem_cached{host=~\"$host\"}",
+          "expr": "node_memory_Cached_bytes{host=~\"$host\"}",
           "legendFormat": "cached",
           "range": true,
           "instant": false,
@@ -1056,7 +1032,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "mem_free{host=~\"$host\"}",
+          "expr": "node_memory_MemFree_bytes{host=~\"$host\"}",
           "legendFormat": "free",
           "range": true,
           "instant": false,
@@ -1068,7 +1044,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "mem_swap_cached{host=~\"$host\"}",
+          "expr": "node_memory_SwapCached_bytes{host=~\"$host\"}",
           "legendFormat": "swap",
           "range": true,
           "instant": false,
@@ -1080,7 +1056,7 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "mem_total{host=~\"$host\"}",
+          "expr": "node_memory_MemTotal_bytes{host=~\"$host\"}",
           "legendFormat": "total",
           "range": true,
           "instant": false,
@@ -1148,8 +1124,8 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "disk_used_percent{host=~\"$host\"}",
-          "legendFormat": "{{device}}",
+          "expr": "100 * (1 - node_filesystem_avail_bytes{host=~\"$host\"} / node_filesystem_size_bytes{host=~\"$host\"})",
+          "legendFormat": "{{mountpoint}}",
           "range": false,
           "instant": true,
           "refId": "A"
@@ -1245,8 +1221,8 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "rate(net_bytes_recv{host=~\"$host\", interface!=\"all\"}[$__rate_interval])",
-          "legendFormat": "receive",
+          "expr": "rate(node_network_receive_bytes_total{host=~\"$host\"}[$__rate_interval])",
+          "legendFormat": "{{device}} recv",
           "range": true,
           "instant": false,
           "refId": "A"
@@ -1257,8 +1233,8 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "-rate(net_bytes_sent{host=~\"$host\", interface!=\"all\"}[$__rate_interval])",
-          "legendFormat": "send",
+          "expr": "-rate(node_network_transmit_bytes_total{host=~\"$host\"}[$__rate_interval])",
+          "legendFormat": "{{device}} send",
           "range": true,
           "instant": false,
           "refId": "B"
@@ -1329,7 +1305,7 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 8,
+        "w": 24,
         "x": 0,
         "y": 15
       },
@@ -1354,208 +1330,14 @@
             "uid": "grafanacloud-prom"
           },
           "editorMode": "code",
-          "expr": "sensors_temp_input{host=~\"$host\"}",
-          "legendFormat": "{{chip}}",
+          "expr": "node_hwmon_temp_celsius{host=~\"$host\"} * on(host, chip) group_left(chip_name) node_hwmon_chip_names{host=~\"$host\"}",
+          "legendFormat": "{{chip_name}} {{sensor}}",
           "range": true,
           "instant": false,
           "refId": "A"
         }
       ],
       "title": "Sensors",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "grafanacloud-prom"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "barWidthFactor": 0.6,
-            "drawStyle": "line",
-            "fillOpacity": 0,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": 60000,
-            "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "auto",
-            "spanNulls": false,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 80
-              }
-            ]
-          },
-          "unit": "percent"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 5,
-        "w": 8,
-        "x": 8,
-        "y": 15
-      },
-      "id": 31,
-      "options": {
-        "legend": {
-          "calcs": ["lastNotNull"],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": false
-        },
-        "tooltip": {
-          "mode": "single",
-          "sort": "none"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "grafanacloud-prom"
-          },
-          "editorMode": "code",
-          "expr": "topk(5, max by (process_name) (procstat_cpu_usage_topk_aggregate{host=~\"$host\"}))",
-          "legendFormat": "{{process_name}}",
-          "range": true,
-          "instant": false,
-          "refId": "A"
-        }
-      ],
-      "title": "CPU Usage TopK",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "grafanacloud-prom"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "barWidthFactor": 0.6,
-            "drawStyle": "line",
-            "fillOpacity": 0,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": 60000,
-            "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "auto",
-            "spanNulls": false,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 80
-              }
-            ]
-          },
-          "unit": "bytes"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 5,
-        "w": 8,
-        "x": 16,
-        "y": 15
-      },
-      "id": 33,
-      "options": {
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": false
-        },
-        "tooltip": {
-          "mode": "single",
-          "sort": "none"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "grafanacloud-prom"
-          },
-          "editorMode": "code",
-          "expr": "topk(5, max by (process_name) (procstat_memory_rss_topk_aggregate{host=~\"$host\"}))",
-          "legendFormat": "{{process_name}}",
-          "range": true,
-          "instant": false,
-          "refId": "A"
-        }
-      ],
-      "title": "Memory RSS TopK",
       "type": "timeseries"
     }
   ],
@@ -1575,14 +1357,14 @@
           "type": "prometheus",
           "uid": "grafanacloud-prom"
         },
-        "definition": "label_values(system_uptime, host)",
+        "definition": "label_values(node_boot_time_seconds, host)",
         "hide": 0,
         "includeAll": true,
         "multi": true,
         "name": "host",
         "options": [],
         "query": {
-          "query": "label_values(system_uptime, host)",
+          "query": "label_values(node_boot_time_seconds, host)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery"
         },
         "refresh": 2,
