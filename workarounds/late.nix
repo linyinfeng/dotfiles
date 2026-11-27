@@ -112,6 +112,13 @@
             --add-flags --password-store=gnome-libsecret
         '';
       };
+      # upstream pastebin exports the unwrapped cabal library+executable derivation,
+      # pulling GHC and haddock docs (~4.2 GiB) into the runtime closure; call
+      # pastebin.nix directly because flake.nix wraps default.nix via pkgs.callPackage.
+      # TODO drop once linyinfeng/pastebin applies justStaticExecutables to its package output
+      pastebin = final.haskell.lib.compose.justStaticExecutables (
+        final.haskellPackages.callPackage "${inputs.pastebin}/pastebin.nix" { }
+      );
     }
   )
 ]
