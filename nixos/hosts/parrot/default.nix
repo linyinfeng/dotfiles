@@ -166,7 +166,7 @@ in
       fileSystems."/persist".neededForBoot = true;
       fileSystems."/var/log".neededForBoot = true;
       services.zswap.enable = true;
-      services.telegraf-system.diskMountPoints = [
+      services.vector-system.diskMountPoints = [
         "/boot" # vfat
         "/nix" # btrfs main pool
       ];

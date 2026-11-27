@@ -5,8 +5,8 @@
     after = [ "graphical.target" ];
     conflicts = [
       "cowrie.service"
-      "telegraf.service"
-      "alloy.service"
+      "prometheus-node-exporter.service"
+      "vector.service"
       "tailscaled.service"
       "zerotierone.service"
       "container@syncthing-yinfeng.service"

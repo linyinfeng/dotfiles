@@ -172,7 +172,7 @@ in
       swapDevices = [ { device = "/swap/swapfile"; } ];
       fileSystems."/var/lib/transmission" = btrfsSubvolMobile "@bittorrent" { };
       fileSystems."/media/data" = btrfsSubvolMobile "@data" { };
-      services.telegraf-system.diskMountPoints = [
+      services.vector-system.diskMountPoints = [
         "/boot" # vfat
         "/media/data" # btrfs mobile pool
         "/nix" # btrfs main pool

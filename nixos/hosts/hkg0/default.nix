@@ -34,7 +34,7 @@
       ];
 
       system.nproc = 2;
-      services.telegraf-system.diskMountPoints = [
+      services.vector-system.diskMountPoints = [
         "/boot"
         "/nix"
       ];

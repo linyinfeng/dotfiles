@@ -70,7 +70,7 @@
         fileSystems = [ config.fileSystems."/persist".device ];
       };
       services.zswap.enable = true;
-      services.telegraf-system.diskMountPoints = [
+      services.vector-system.diskMountPoints = [
         "/boot" # vfat
         "/nix" # btrfs main pool
       ];

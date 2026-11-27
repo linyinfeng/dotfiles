@@ -191,7 +191,7 @@ in
   };
   fileSystems."/media/data" = btrfsSubvolData "@data" { };
   services.zswap.enable = true;
-  services.telegraf-system.diskMountPoints = [
+  services.vector-system.diskMountPoints = [
     "/boot" # vfat
     "/media/data" # btrfs data pool
     "/nix" # btrfs main pool
