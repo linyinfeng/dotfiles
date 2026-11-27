@@ -52,7 +52,7 @@ let
     name = "channel-update";
     runtimeInputs = with pkgs; [
       jq
-      git
+      gitMinimal
       util-linux
     ];
     text = ''

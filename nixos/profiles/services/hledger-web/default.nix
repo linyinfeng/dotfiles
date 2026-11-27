@@ -35,7 +35,7 @@ in
         sleep 60
       done
     '';
-    path = with pkgs; [ git ];
+    path = with pkgs; [ gitMinimal ];
     serviceConfig = {
       User = config.users.users.hledger.name;
       Group = config.users.groups.hledger.name;
