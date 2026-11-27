@@ -22,7 +22,7 @@
     }
 
     (lib.mkIf (!config.system.is-vm) {
-      environment.etc."systemd/network/45-wan0.network".source = config.sops.templates."wan0".path;
+      environment.etc."systemd/network/45-ens18.network".source = config.sops.templates."ens18".path;
 
       sops.secrets = {
         toucan_network_address_v4 = {
@@ -39,10 +39,10 @@
         };
       };
 
-      sops.templates."wan0" = {
+      sops.templates."ens18" = {
         content = ''
           [Match]
-          Name=wan0
+          Name=ens18
 
           [Network]
           Address=${config.sops.placeholder."toucan_network_address_v4"}/${
@@ -57,7 +57,7 @@
     })
 
     {
-      topology.self.interfaces.wan0 = {
+      topology.self.interfaces.ens18 = {
         network = "internet";
         renderer.hidePhysicalConnections = config.topology.tidy;
         physicalConnections = [
