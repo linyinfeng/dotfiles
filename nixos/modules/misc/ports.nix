@@ -112,6 +112,8 @@
       hermes-team-webhook = 3540;
       hermes-dashboard = 3541;
       personal-oidc = 3542;
+      prometheus-node-exporter = 3550;
+      prometheus-blackbox-exporter = 3551;
 
       ipsec-nat-traversal = 4500;
       postgresql = 5432;
