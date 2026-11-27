@@ -1,7 +1,10 @@
 { ... }:
 {
   world.profiles = {
-    development.documentation.enable = true;
+    development = {
+      documentation.enable = true;
+      locales.enable = true;
+    };
     nix.nix-ld.enable = true;
     programs = {
       adb.enable = true;
