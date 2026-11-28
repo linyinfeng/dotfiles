@@ -17,7 +17,7 @@
   "dn42_anycast_v6_cidr": "fd72:db83:badd:ffff::/64",
   "dn42_v4_cidr": "172.23.224.96/27",
   "dn42_v6_cidr": "fd72:db83:badd::/48",
-  "garage_backup_hosts_json": "[\"hkg0\",\"mtl0\",\"nuc\",\"ostrich\",\"parrot\",\"sparrow\",\"xps8930\"]",
+  "garage_backup_hosts_json": "[\"hkg0\",\"mtl0\",\"nuc\",\"ostrich\",\"parrot\",\"sparrow\",\"toucan\",\"xps8930\"]",
   "garage_pastebin_key_id": "GKb0704acb2c6549d7322d8b42",
   "garage_sicp_staging_key_id": "GK439502b66b234bebeb495082",
   "influxdb_url": "https://prometheus-prod-13-prod-us-east-0.grafana.net",
@@ -268,7 +268,7 @@
       "parrot": "10.243.181.2"
     }
   },
-  "tailscale_hosts_json": "[\"hkg0\",\"mtl0\",\"nuc\",\"ostrich\",\"parrot\",\"sparrow\",\"xps8930\"]",
+  "tailscale_hosts_json": "[\"hkg0\",\"mtl0\",\"nuc\",\"ostrich\",\"parrot\",\"sparrow\",\"toucan\",\"xps8930\"]",
   "tailscale_tailnet_domain": "bunny-mountain.ts.net",
   "zitadel_incus_client_id": "399722494140978289",
   "zitadel_incus_project_id": "399722493402702763",
@@ -416,6 +416,28 @@
       "wireguard_public_key": "VaYwxCwMC1Mp30XkoiExQQH2XyhoFPsrCERziO0yf08=",
       "zerotier_id": "06ee7c7eac",
       "zerotier_public_key": "06ee7c7eac:0:8cad14891da003ad72fc21ec64473e15cd39901ef6b94ec92474633b389bdb00ee6c29a1115fa0cc47ef008ebf8b6397da5073fbb0dfe9133cc79e1ea601ecf8"
+    },
+    "toucan": {
+      "b2_backup_key_id": "00462cd88e29986000000002f",
+      "dn42_addresses_v4": ["172.23.224.101"],
+      "dn42_addresses_v6": ["fd72:db83:badd:5::1"],
+      "dn42_v6_prefixes": ["fd72:db83:badd:5::/64"],
+      "endpoints": ["38.49.215.22"],
+      "endpoints_v4": ["38.49.215.22"],
+      "endpoints_v6": [],
+      "garage_backup_key_id": "GK80f663b993cf9f289dcb1f6c",
+      "host_indices": [5],
+      "ike_cert_pem": "-----BEGIN CERTIFICATE-----\nMIICBTCCAYygAwIBAgIRAJKi2P/syDyIXi1kGKzuMS4wCgYIKoZIzj0EAwMwPDEQ\nMA4GA1UEChMHWWluZmVuZzEoMCYGA1UEAxMfWWluZmVuZyBNZXNoIEludGVybWVk\naWF0ZSBDQSB2MTAeFw0yNjExMjgwNjAyMDBaFw0yNzAyMjYwNjAyMDBaMCwxEDAO\nBgNVBAoTB1lpbmZlbmcxGDAWBgNVBAMTD3RvdWNhbi5saTdnLmNvbTB2MBAGByqG\nSM49AgEGBSuBBAAiA2IABHNGfCaaOz2vhqorifdLiZtfKTV38reHjs0sULFKZ1z2\nZszHj1jPm5Kf2phxccTcwlrKRwM0EehOcR/c3szhQN30zJPmemyXwCBjDbhV0I14\n7RGwRMuo17YX/Yz7r5T4/6NiMGAwEwYDVR0lBAwwCgYIKwYBBQUHAwEwDAYDVR0T\nAQH/BAIwADAfBgNVHSMEGDAWgBSOiTe3k2xoIBpvvxr1eGagmGG6BjAaBgNVHREE\nEzARgg90b3VjYW4ubGk3Zy5jb20wCgYIKoZIzj0EAwMDZwAwZAIwNozBJCxNCaLr\nXpsb2KXc12UxXGdxKrHtoQjfxJBtPuOQvsj4zzhECfpeuraK6fEIAjA0bK2AfBA7\njzSkhPLEYqlyyNTUJY52vexOvPdj3apA6Comy0LvPjCYa3I2AiOoIFc=\n-----END CERTIFICATE-----\n",
+      "incus_client_cert_chain_pem": "-----BEGIN CERTIFICATE-----\nMIIB9DCCAXugAwIBAgIQfw+irdUEU0oRUSldvH0IGDAKBggqhkjOPQQDAzBEMRAw\nDgYDVQQKEwdZaW5mZW5nMTAwLgYDVQQDEydZaW5mZW5nIEluY3VzIENsaWVudCBJ\nbnRlcm1lZGlhdGUgQ0EgdjEwHhcNMjYxMTI4MDYwMjAwWhcNMjcwMjI2MDYwMjAw\nWjAwMRAwDgYDVQQKEwdZaW5mZW5nMRwwGgYDVQQDExNpbmN1cy1jbGllbnQtdG91\nY2FuMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAExNyeuCFTw6N3Cj0+IOzBkLj5btQq\nsR8QSrgY42QlslS9DfjOwp0VvI+8dHe+xeNYePpNmHdJvMZO9k0IgHPL1gO3XoEm\nkXNCn98fKtSLTUXvzQn1b58MMPQopdSNjEUUo0YwRDATBgNVHSUEDDAKBggrBgEF\nBQcDAjAMBgNVHRMBAf8EAjAAMB8GA1UdIwQYMBaAFBjm0ZDxd7gPl+woy3uMv+7q\nizVhMAoGCCqGSM49BAMDA2cAMGQCMFa6MzFxdeeCxv8aUvZoLSwbh6i7HejHpnjq\nc/CEAyJhu0v4/eLvi18tGcuqsFIVVwIwOnmkdf9wIxBWOq0YyCGkbn+t9k8vmcja\nGm81CtrNsP52sr/yAV7C0v6ZWhQ5vkkT\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMIICIzCCAaqgAwIBAgIRAN9hLHTqn2s8+RLSp+kpqDQwCgYIKoZIzj0EAwMwLDEQ\nMA4GA1UEChMHWWluZmVuZzEYMBYGA1UEAxMPWWluZmVuZyBSb290IENBMB4XDTI2\nMTEwMzE0MjQxM1oXDTMxMTEwMjE0MjQxM1owRDEQMA4GA1UEChMHWWluZmVuZzEw\nMC4GA1UEAxMnWWluZmVuZyBJbmN1cyBDbGllbnQgSW50ZXJtZWRpYXRlIENBIHYx\nMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAEyNDcQIDg1IZjyux5cf4FxypDQyVOJJl2\nTVP9OTVgYe9sc9QoWlDd/iOYZBXwSR+xMwn7W8jU39lAyJADImSm9NNqRZ6ZWqeQ\nfdCluv1j7G69TAjqHHGOxLqlNBbvNvlmo3gwdjAOBgNVHQ8BAf8EBAMCAQYwEwYD\nVR0lBAwwCgYIKwYBBQUHAwIwDwYDVR0TAQH/BAUwAwEB/zAdBgNVHQ4EFgQUGObR\nkPF3uA+X7CjLe4y/7uqLNWEwHwYDVR0jBBgwFoAU/93i3EpMCB621fEUGsq83tgT\nrG8wCgYIKoZIzj0EAwMDZwAwZAIwJ1vk0dTqFDIdfc7FzhoqxrYz+9JBEZmpgTfk\nGMI7sVn0GbqY+5S3+bDzb3dGz5StAjA+9YnRXCC+Cq6MO/6sGNrYrd72/03b/T3e\n+7DNN8Wlw6ieo6k5j4xgMzhngsch3t8=\n-----END CERTIFICATE-----\n",
+      "incus_client_cert_pem": "-----BEGIN CERTIFICATE-----\nMIIB9DCCAXugAwIBAgIQfw+irdUEU0oRUSldvH0IGDAKBggqhkjOPQQDAzBEMRAw\nDgYDVQQKEwdZaW5mZW5nMTAwLgYDVQQDEydZaW5mZW5nIEluY3VzIENsaWVudCBJ\nbnRlcm1lZGlhdGUgQ0EgdjEwHhcNMjYxMTI4MDYwMjAwWhcNMjcwMjI2MDYwMjAw\nWjAwMRAwDgYDVQQKEwdZaW5mZW5nMRwwGgYDVQQDExNpbmN1cy1jbGllbnQtdG91\nY2FuMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAExNyeuCFTw6N3Cj0+IOzBkLj5btQq\nsR8QSrgY42QlslS9DfjOwp0VvI+8dHe+xeNYePpNmHdJvMZO9k0IgHPL1gO3XoEm\nkXNCn98fKtSLTUXvzQn1b58MMPQopdSNjEUUo0YwRDATBgNVHSUEDDAKBggrBgEF\nBQcDAjAMBgNVHRMBAf8EAjAAMB8GA1UdIwQYMBaAFBjm0ZDxd7gPl+woy3uMv+7q\nizVhMAoGCCqGSM49BAMDA2cAMGQCMFa6MzFxdeeCxv8aUvZoLSwbh6i7HejHpnjq\nc/CEAyJhu0v4/eLvi18tGcuqsFIVVwIwOnmkdf9wIxBWOq0YyCGkbn+t9k8vmcja\nGm81CtrNsP52sr/yAV7C0v6ZWhQ5vkkT\n-----END CERTIFICATE-----\n",
+      "mtls_cert_chain_pem": "-----BEGIN CERTIFICATE-----\nMIICFDCCAZqgAwIBAgIRAKuMnZqAxPeQWYFRqFUzoMAwCgYIKoZIzj0EAwMwQDEQ\nMA4GA1UEChMHWWluZmVuZzEsMCoGA1UEAxMjWWluZmVuZyBTZXJ2aWNlcyBJbnRl\ncm1lZGlhdGUgQ0EgdjEwHhcNMjYxMTI4MDYwMjAwWhcNMjcwMjI2MDYwMjAwWjAs\nMRAwDgYDVQQKEwdZaW5mZW5nMRgwFgYDVQQDEw90b3VjYW4ubGk3Zy5jb20wdjAQ\nBgcqhkjOPQIBBgUrgQQAIgNiAAQ1Ql6F4YK3JtoU9s5DMVShPcNvEoWdVO0zrkjx\nl1aPTANPNd4Is03bWaPcAgCn5rw8cary4WgBnVosMUwy+uLxgcnUGVMoWXuIvS1i\nmiq6GesIuncpgL70/LQU07RSriSjbDBqMB0GA1UdJQQWMBQGCCsGAQUFBwMBBggr\nBgEFBQcDAjAMBgNVHRMBAf8EAjAAMB8GA1UdIwQYMBaAFBzBzI4wYsWfXVlgWIrV\nbhqj1pWrMBoGA1UdEQQTMBGCD3RvdWNhbi5saTdnLmNvbTAKBggqhkjOPQQDAwNo\nADBlAjEA1U71lEAxfjPmnWB3mAo0cpArEiT8LXCsvlmxCDY2ZOAiYlIiWEaiLCnz\nho85Zxy2AjAIQyKsZ+3gE9pLudYCRP0yypa0jEozb60YrD+EsoqXbsJbLR/A90nO\nffHSDP/KuxQ=\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMIICCjCCAZCgAwIBAgIQfXjWz697jKL179CalTPqpzAKBggqhkjOPQQDAzAsMRAw\nDgYDVQQKEwdZaW5mZW5nMRgwFgYDVQQDEw9ZaW5mZW5nIFJvb3QgQ0EwHhcNMjYx\nMTAxMTMyMDM2WhcNMzExMDMxMTMyMDM2WjBAMRAwDgYDVQQKEwdZaW5mZW5nMSww\nKgYDVQQDEyNZaW5mZW5nIFNlcnZpY2VzIEludGVybWVkaWF0ZSBDQSB2MTB2MBAG\nByqGSM49AgEGBSuBBAAiA2IABLyHQ4PAvhtLhdt8d/9IoSJab28maxTVeSJTbVAH\n7Ur5Kzc/7PetWRwyuEMfNk+Lk3y8GK+8zfmBtMT/YzQSZ4hpJXNHUu0Cw//mGCvI\nmE4bBQX1PdO4t0VIWrhi1wqi1qNjMGEwDgYDVR0PAQH/BAQDAgEGMA8GA1UdEwEB\n/wQFMAMBAf8wHQYDVR0OBBYEFBzBzI4wYsWfXVlgWIrVbhqj1pWrMB8GA1UdIwQY\nMBaAFP/d4txKTAgettXxFBrKvN7YE6xvMAoGCCqGSM49BAMDA2gAMGUCMA9I/sY3\n5JwwF/4tSbmz473gRQ62N/blMryJUdY5KdyENfJm5iG4L5cj+qLAUG1OMAIxAOwI\nUMyI7wfvbPazq1JZLr+648gN6FYyHQZl3RDYz+FeURPEU1uXwjwVrj4QmWjAxA==\n-----END CERTIFICATE-----\n",
+      "mtls_cert_pem": "-----BEGIN CERTIFICATE-----\nMIICFDCCAZqgAwIBAgIRAKuMnZqAxPeQWYFRqFUzoMAwCgYIKoZIzj0EAwMwQDEQ\nMA4GA1UEChMHWWluZmVuZzEsMCoGA1UEAxMjWWluZmVuZyBTZXJ2aWNlcyBJbnRl\ncm1lZGlhdGUgQ0EgdjEwHhcNMjYxMTI4MDYwMjAwWhcNMjcwMjI2MDYwMjAwWjAs\nMRAwDgYDVQQKEwdZaW5mZW5nMRgwFgYDVQQDEw90b3VjYW4ubGk3Zy5jb20wdjAQ\nBgcqhkjOPQIBBgUrgQQAIgNiAAQ1Ql6F4YK3JtoU9s5DMVShPcNvEoWdVO0zrkjx\nl1aPTANPNd4Is03bWaPcAgCn5rw8cary4WgBnVosMUwy+uLxgcnUGVMoWXuIvS1i\nmiq6GesIuncpgL70/LQU07RSriSjbDBqMB0GA1UdJQQWMBQGCCsGAQUFBwMBBggr\nBgEFBQcDAjAMBgNVHRMBAf8EAjAAMB8GA1UdIwQYMBaAFBzBzI4wYsWfXVlgWIrV\nbhqj1pWrMBoGA1UdEQQTMBGCD3RvdWNhbi5saTdnLmNvbTAKBggqhkjOPQQDAwNo\nADBlAjEA1U71lEAxfjPmnWB3mAo0cpArEiT8LXCsvlmxCDY2ZOAiYlIiWEaiLCnz\nho85Zxy2AjAIQyKsZ+3gE9pLudYCRP0yypa0jEozb60YrD+EsoqXbsJbLR/A90nO\nffHSDP/KuxQ=\n-----END CERTIFICATE-----\n",
+      "ssh_host_ed25519_key_pub": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIfcnFqCpfQCxqRlL408zWqHNV49sbwWhQnoa93GbejQ",
+      "ssh_host_rsa_key_pub": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQCqNCuxUdxscajthC4l+HFY5ZHM+Bpu/7KZPcaQgHVFCXN40YKZCJsu7smPTl3RcfhGp3VB4x4KRxef/tyGhnEbp8ZyeRF0IKmkcatLdQZMXGLh+gLSl/xbAwi0lkySNF++heQ5o5JXrE1o03xNxSCHnoWhl610qrXw176o2YioENVQU5OLpP5NzX4w4OYxYKSXgvY8usahUbZEhZLjX65pDHO1QySvylTrkTw+WI61DwBiZPWGHtoWkbwA1N+qVsQBFTfU0R+8GLlxZl3Glo0/sC5KG6FRSdjJs+9fMDzBIymQtucYMmin5YrncHi+ZP0ldZ+QWEi9M9JFEQXTegBtLc6Xgf5xtSpcODUGHH1m9PuvqyZ7gRlCcLnL//frg2opwG8gRsfiv/46JJ/Xomx3+7Ww1hfFVDvnH0AgVLd2mVQ1wNJ0U+UIwU0IBbAxZHnWRdUeXQX4dPbLA2Forbf/ToNN0XTQAdHxvTc0xZ1988YGBCWmKPXmrDfFCXh5UAGlRoT9ahJ1WL8mMcdcIyjKWEMtL9Bu/moHbxabZybXAsAEmbc0FrxPCHTS596Q0C76I2T9s3q/ffLPAL0vsLcfl0CpBrScOZXj1GQ1BNEhJ7lMFwf1vbZPcohWa1vBXSf2T8P5GRqgX0jA/gJar3T8MGaxyoBIBSPn36JzuLeItw==",
+      "syncthing_device_id": "XBIBCUI-M6IAI22-VXEJ3EX-MXA7YP6-5O422BS-IC7TGAY-ADB6XIY-YZGLLAG",
+      "wireguard_public_key": "ZbzMHgmVkXPwn12YxyLIhgIU7mMFsxg+LVBvF9+BbyM=",
+      "zerotier_id": "a8c3210e66",
+      "zerotier_public_key": "a8c3210e66:0:8ed4ac200152b8a05a01a050e26455186cd4cc80b414ae6290a0b15a8346524695270f8164f0ef5c7ef22e0e6786c989e6c175ae2c17c73cc4219b7655197308"
     },
     "xps8930": {
       "b2_backup_key_id": "00462cd88e29986000000000c",
