@@ -44,7 +44,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "grafanacloud-prom"
+        "uid": "victoriametrics"
       },
       "description": "",
       "fieldConfig": {
@@ -110,7 +110,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "grafanacloud-prom"
+            "uid": "victoriametrics"
           },
           "editorMode": "code",
           "expr": "probe_success{server=~\"$server\"}",
@@ -139,7 +139,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "grafanacloud-prom"
+        "uid": "victoriametrics"
       },
       "fieldConfig": {
         "defaults": {
@@ -230,7 +230,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "grafanacloud-prom"
+            "uid": "victoriametrics"
           },
           "editorMode": "code",
           "expr": "probe_duration_seconds{server=~\"$server\"}",
@@ -258,7 +258,7 @@
         },
         "datasource": {
           "type": "prometheus",
-          "uid": "grafanacloud-prom"
+          "uid": "victoriametrics"
         },
         "definition": "label_values(probe_duration_seconds, server)",
         "hide": 0,
