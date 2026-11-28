@@ -1,0 +1,85 @@
+# Grafana Dashboards
+
+Managed by Terraform in [grafana.tf](../../stages/pre-nixos/grafana.tf).
+
+## Upstream Sources
+
+- **`victoriametrics.json`** (`v1.156.0`, Grafana.com [10229][vm-gnet])
+  - Upstream: [VictoriaMetrics/VictoriaMetrics][vm-upstream]
+  - Adaptations: pin datasource to `__DS_UID__` (injected by Terraform per
+    folder); drop datasource variable and `__inputs`; query `$job` via
+    `vm_rows` (nixpkgs builds omit the `victoria-metrics-` prefix on
+    `vm_app_version.version`).
+- **`victorialogs.json`** (`v1.54.0`, Grafana.com [22084][vl-gnet])
+  - Upstream: [VictoriaMetrics/VictoriaLogs][vl-upstream]
+  - Adaptations: pin datasource to `__DS_UID__`; drop datasource variable and
+    `__inputs`; query `$job` via `vl_storage_rows`; replace `short_version`
+    with `version`.
+- **`vmauth.json`** (`v1.156.0`, Grafana.com [14191][vmauth-gnet])
+  - Upstream: [VictoriaMetrics/VictoriaMetrics (vmauth)][vmauth-upstream]
+  - Adaptations: pin datasource to `__DS_UID__`; drop datasource variable and
+    `__inputs`; query `$job` via `vmauth_config_last_reload_successful`.
+- **`garage.json`**
+  - Upstream: [deuxfleurs/garage][garage-upstream]
+  - Adaptations: pin datasource to `victoriametrics`; drop upstream hardcoded
+    `10.83.2.3:3903` exclusion override.
+- **`minecraft.json`** (Grafana.com [14755][mc-gnet])
+  - Currently commented out in `grafana.tf`.
+- **`system.json`**, **`http-response.json`**
+  - Custom dashboards querying self-hosted `victoriametrics` (`instance` label
+    and `blackbox_exporter` probes).
+
+[vm-upstream]: https://github.com/VictoriaMetrics/VictoriaMetrics/blob/master/dashboards/victoriametrics.json
+[vm-gnet]: https://grafana.com/grafana/dashboards/10229
+[vl-upstream]: https://github.com/VictoriaMetrics/VictoriaLogs/blob/master/dashboards/victorialogs.json
+[vl-gnet]: https://grafana.com/grafana/dashboards/22084
+[vmauth-upstream]: https://github.com/VictoriaMetrics/VictoriaMetrics/blob/master/dashboards/vmauth.json
+[vmauth-gnet]: https://grafana.com/grafana/dashboards/14191
+[garage-upstream]: https://git.deuxfleurs.fr/Deuxfleurs/garage/src/branch/main-v2/script/telemetry/grafana-garage-dashboard-prometheus.json
+[mc-gnet]: https://grafana.com/grafana/dashboards/14755
+
+## Upgrading VictoriaMetrics / VictoriaLogs / vmauth Dashboards
+
+Set `VM_VER` and `VL_VER` to the deployed versions and run from the repo root:
+
+```bash
+VM_VER="v1.156.0"
+VL_VER="v1.54.0"
+RAW="https://raw.githubusercontent.com/VictoriaMetrics"
+DIR="terraform/grafana/dashboards"
+
+curl -fsSL "$RAW/VictoriaMetrics/$VM_VER/dashboards/victoriametrics.json" \
+  -o "$DIR/victoriametrics.json"
+curl -fsSL "$RAW/VictoriaMetrics/$VM_VER/dashboards/vmauth.json" \
+  -o "$DIR/vmauth.json"
+curl -fsSL "$RAW/VictoriaLogs/$VL_VER/dashboards/victorialogs.json" \
+  -o "$DIR/victorialogs.json"
+
+for f in victoriametrics victorialogs vmauth; do
+  p="$DIR/$f.json"
+  jq '
+    del(.__inputs)
+    | walk(
+        if type == "string" and (
+          . == "$ds" or . == "${ds}"
+          or . == "$DS_PROMETHEUS" or . == "${DS_PROMETHEUS}"
+        ) then "__DS_UID__" else . end
+      )
+    | .templating.list |= map(select(.type != "datasource"))
+  ' "$p" > "$p.tmp" && mv "$p.tmp" "$p"
+done
+
+sed -i \
+  's/vm_app_version{version=~\\"victoria-metrics-\.\*\\"}/vm_rows/g' \
+  "$DIR/victoriametrics.json"
+sed -i \
+  's/vm_app_version{version=~\\"victoria-logs-\.\*\\"}/vl_storage_rows/g' \
+  "$DIR/victorialogs.json"
+sed -i 's/short_version/version/g' "$DIR/victorialogs.json"
+VMAUTH_METRIC="vmauth_config_last_reload_successful"
+sed -i \
+  "s/vm_app_version{version=~\\\\\"\\^vmauth\\.\\*\\\\\"}/$VMAUTH_METRIC/g" \
+  "$DIR/vmauth.json"
+
+nix fmt
+```
