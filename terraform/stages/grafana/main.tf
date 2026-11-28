@@ -45,7 +45,7 @@ resource "grafana_data_source" "victorialogs" {
 }
 
 resource "grafana_folder" "monitoring" {
-  title = "Monitoring (Grafana Cloud)"
+  title = "Monitoring"
 }
 resource "grafana_folder" "infrastructure" {
   title = "Infrastructure"

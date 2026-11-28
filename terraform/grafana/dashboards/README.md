@@ -6,25 +6,29 @@ Managed by Terraform in [main.tf](../../stages/grafana/main.tf).
 
 - **`victoriametrics.json`** (`v1.156.0`, Grafana.com [10229][vm-gnet])
   - Upstream: [VictoriaMetrics/VictoriaMetrics][vm-upstream]
-  - Adaptations: pin datasource to `__DS_UID__` (injected by Terraform per
-    folder); drop datasource variable and `__inputs`; query `$job` via
-    `vm_rows` (nixpkgs builds omit the `victoria-metrics-` prefix on
+  - Adaptations: set title to `VictoriaMetrics`; drop `description`, upstream
+    support links, datasource variable, and `__inputs`; pin datasource to
+    `__DS_UID__` (injected by Terraform per folder); query `$job` via `vm_rows`
+    (nixpkgs builds omit the `victoria-metrics-` prefix on
     `vm_app_version.version`).
 - **`victorialogs.json`** (`v1.54.0`, Grafana.com [22084][vl-gnet])
   - Upstream: [VictoriaMetrics/VictoriaLogs][vl-upstream]
-  - Adaptations: pin datasource to `__DS_UID__`; drop datasource variable and
-    `__inputs`; query `$job` via `vl_storage_rows`; replace `short_version`
+  - Adaptations: set title to `VictoriaLogs`; drop `description`, upstream
+    support links, datasource variable, and `__inputs`; pin datasource to
+    `__DS_UID__`; query `$job` via `vl_storage_rows`; replace `short_version`
     with `version`.
 - **`vmauth.json`** (`v1.156.0`, Grafana.com [14191][vmauth-gnet])
   - Upstream: [VictoriaMetrics/VictoriaMetrics (vmauth)][vmauth-upstream]
-  - Adaptations: pin datasource to `__DS_UID__`; drop datasource variable and
-    `__inputs`; query `$job` via `vmauth_config_last_reload_successful`.
+  - Adaptations: set title to `vmauth`; drop `description`, upstream support
+    links, datasource variable, and `__inputs`; pin datasource to `__DS_UID__`;
+    query `$job` via `vmauth_config_last_reload_successful`.
 - **`garage.json`** (`main-v2`, dashboard version `36`)
   - Upstream: [deuxfleurs/garage][garage-upstream]
-  - Adaptations: pin datasource to `victoriametrics`; drop datasource variable
-    and upstream hardcoded `10.83.2.3:3903` exclusion override.
+  - Adaptations: pin datasource to `victoriametrics`; drop `description`,
+    datasource variable, and upstream hardcoded `10.83.2.3:3903` exclusion
+    override.
 - **`minecraft.json`** (Grafana.com [14755][mc-gnet])
-  - Currently commented out in `grafana.tf`.
+  - Currently commented out in `main.tf`.
 - **`system.json`**, **`http-response.json`**
   - Custom dashboards querying self-hosted `victoriametrics` (`instance` label
     and `blackbox_exporter` probes).
@@ -55,10 +59,18 @@ curl -fsSL "$RAW/VictoriaMetrics/$VM_VER/dashboards/vmauth.json" \
 curl -fsSL "$RAW/VictoriaLogs/$VL_VER/dashboards/victorialogs.json" \
   -o "$DIR/victorialogs.json"
 
+declare -A TITLES=(
+  [victoriametrics]="VictoriaMetrics"
+  [victorialogs]="VictoriaLogs"
+  [vmauth]="vmauth"
+)
+
 for f in victoriametrics victorialogs vmauth; do
   p="$DIR/$f.json"
-  jq '
-    del(.__inputs)
+  jq --arg title "${TITLES[$f]}" '
+    .title = $title
+    | del(.__inputs, .description)
+    | .links |= map(select(.title | test("support"; "i") | not))
     | walk(
         if type == "string" and (
           . == "$ds" or . == "${ds}"
@@ -93,8 +105,9 @@ OUT="terraform/grafana/dashboards/garage.json"
 
 curl -fsSL "$GARAGE_URL/$GARAGE_PATH" -o "$OUT"
 jq '
-  walk(if type == "string" and . == "${datasource}"
-       then "victoriametrics" else . end)
+  del(.description)
+  | walk(if type == "string" and . == "${datasource}"
+         then "victoriametrics" else . end)
   | .templating.list |= map(select(.type != "datasource"))
   | (.panels[] | select(.id == 6)).fieldConfig.overrides = []
 ' "$OUT" > "$OUT.tmp" && mv "$OUT.tmp" "$OUT"

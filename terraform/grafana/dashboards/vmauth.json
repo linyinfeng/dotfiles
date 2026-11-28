@@ -78,7 +78,6 @@
       }
     ]
   },
-  "description": "Overview for VictoriaMetrics vmauth v1.135.0 or higher",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
@@ -94,30 +93,6 @@
       "tooltip": "",
       "type": "link",
       "url": "https://docs.victoriametrics.com/victoriametrics/vmauth/"
-    },
-    {
-      "asDropdown": false,
-      "icon": "info",
-      "includeVars": false,
-      "keepTime": false,
-      "tags": [],
-      "targetBlank": true,
-      "title": "Community support",
-      "tooltip": "",
-      "type": "link",
-      "url": "https://victoriametrics.com/support/community-support/"
-    },
-    {
-      "asDropdown": false,
-      "icon": "bolt",
-      "includeVars": false,
-      "keepTime": false,
-      "tags": [],
-      "targetBlank": true,
-      "title": "Enterprise support",
-      "tooltip": "",
-      "type": "link",
-      "url": "https://victoriametrics.com/support/enterprise-support/"
     },
     {
       "asDropdown": false,
@@ -3155,7 +3130,7 @@
     ]
   },
   "timezone": "browser",
-  "title": "VictoriaMetrics - vmauth",
+  "title": "vmauth",
   "uid": "nbuo5Mr4k",
   "version": 1,
   "weekStart": ""
