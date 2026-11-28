@@ -1,0 +1,27 @@
+{ config, lib, ... }:
+{
+  world.profiles.services.vmauth.enable = lib.mkDefault true;
+
+  services.victoriametrics = {
+    enable = true;
+    listenAddress = "127.0.0.1:${toString config.ports.victoriametrics}";
+    retentionPeriod = "90d";
+    extraOptions = [
+      "-memory.allowedPercent=20"
+    ];
+  };
+
+  services.nginx.virtualHosts."victoriametrics.*" = {
+    forceSSL = true;
+    inherit (config.security.acme.tfCerts."li7g_com".nginxSettings) sslCertificate sslCertificateKey;
+    locations."/" = {
+      proxyPass = "http://127.0.0.1:${toString config.ports.vmauth}";
+      extraConfig = ''
+        proxy_read_timeout 300s;
+      '';
+    };
+    extraConfig = ''
+      client_max_body_size 64m;
+    '';
+  };
+}

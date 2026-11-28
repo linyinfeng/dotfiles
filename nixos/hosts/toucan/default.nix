@@ -11,6 +11,8 @@
       world = {
         profiles.services = {
           garage.enable = true;
+          victorialogs.enable = true;
+          victoriametrics.enable = true;
         };
         suites.overseaServer.enable = true;
       };

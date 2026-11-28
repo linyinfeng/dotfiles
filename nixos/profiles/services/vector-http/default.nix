@@ -234,26 +234,18 @@ in
       endpoint_tag = "endpoint";
     };
 
-    transforms = {
-      http_probe_filter = {
-        type = "filter";
-        inputs = [ "http_probe" ];
-        condition = ''.name == "probe_success" || .name == "probe_duration_seconds"'';
-      };
-
-      http_probe_remap = {
-        type = "remap";
-        inputs = [ "http_probe_filter" ];
-        source = ''
-          parsed = parse_url!(.tags.endpoint)
-          .tags.server = string!(parsed.query.target)
-          .tags.host = "${config.networking.hostName}"
-          .tags.job = "http_probe"
-          del(.tags.endpoint)
-        '';
-      };
+    transforms.http_probe_remap = {
+      type = "remap";
+      inputs = [ "http_probe" ];
+      source = ''
+        parsed = parse_url!(.tags.endpoint)
+        .tags.server = string!(parsed.query.target)
+        .tags.instance = "${config.networking.hostName}"
+        .tags.job = "http_probe"
+        del(.tags.endpoint)
+      '';
     };
 
-    sinks.prometheus_remote_write.inputs = [ "http_probe_remap" ];
+    sinks.victoriametrics.inputs = [ "http_probe_remap" ];
   };
 }

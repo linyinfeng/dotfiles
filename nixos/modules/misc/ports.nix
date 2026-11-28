@@ -114,6 +114,10 @@
       personal-oidc = 3542;
       prometheus-node-exporter = 3550;
       prometheus-blackbox-exporter = 3551;
+      victoriametrics = 3560;
+      victorialogs = 3570;
+      vmauth = 3580;
+      vmauth-internal = 3581;
 
       ipsec-nat-traversal = 4500;
       postgresql = 5432;

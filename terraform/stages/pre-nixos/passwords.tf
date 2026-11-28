@@ -625,3 +625,39 @@ output "llama_cpp_api_key" {
   value     = random_password.llama_cpp_api_key.result
   sensitive = true
 }
+
+resource "random_password" "victoriametrics_write_token" {
+  length  = 64
+  special = false
+}
+output "victoriametrics_write_token" {
+  value     = random_password.victoriametrics_write_token.result
+  sensitive = true
+}
+
+resource "random_password" "victoriametrics_read_token" {
+  length  = 64
+  special = false
+}
+output "victoriametrics_read_token" {
+  value     = random_password.victoriametrics_read_token.result
+  sensitive = true
+}
+
+resource "random_password" "victorialogs_write_token" {
+  length  = 64
+  special = false
+}
+output "victorialogs_write_token" {
+  value     = random_password.victorialogs_write_token.result
+  sensitive = true
+}
+
+resource "random_password" "victorialogs_read_token" {
+  length  = 64
+  special = false
+}
+output "victorialogs_read_token" {
+  value     = random_password.victorialogs_read_token.result
+  sensitive = true
+}
