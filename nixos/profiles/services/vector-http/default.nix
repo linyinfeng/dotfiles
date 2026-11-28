@@ -152,6 +152,18 @@ let
     garage-admin = [
     ];
     frp-mtl0 = [ ];
+    victorialogs = [
+      {
+        url = "https://victorialogs.li7g.com/health";
+        code = 401;
+      }
+    ];
+    victoriametrics = [
+      {
+        url = "https://victoriametrics.li7g.com/health";
+        code = 401;
+      }
+    ];
   };
   mkServiceCfg =
     name: cnameMapping:

@@ -237,6 +237,14 @@
     "vault": {
       "on": "mtl0",
       "proxy": true
+    },
+    "victorialogs": {
+      "on": "toucan",
+      "proxy": true
+    },
+    "victoriametrics": {
+      "on": "toucan",
+      "proxy": true
     }
   },
   "subnets": {
