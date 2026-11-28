@@ -234,30 +234,15 @@ in
     };
   };
 
-  services.vector.settings = {
-    sources.http_probe = {
-      type = "prometheus_scrape";
-      endpoints = map (
-        c:
-        "http://127.0.0.1:${toString config.ports.prometheus-blackbox-exporter}/probe?module=http_${toString c.code}&target=${lib.escapeURL c.url}"
-      ) urlCfgs;
-      scrape_interval_secs = 60;
-      scrape_timeout_secs = 15;
-      endpoint_tag = "endpoint";
-    };
-
-    transforms.http_probe_remap = {
-      type = "remap";
-      inputs = [ "http_probe" ];
-      source = ''
-        parsed = parse_url!(.tags.endpoint)
-        .tags.server = string!(parsed.query.target)
-        .tags.instance = "${config.networking.hostName}"
-        .tags.job = "http_probe"
-        del(.tags.endpoint)
-      '';
-    };
-
-    sinks.victoriametrics.inputs = [ "http_probe_remap" ];
+  services.vector.promScrapes.http_probe = {
+    endpoints = map (
+      c:
+      "http://127.0.0.1:${toString config.ports.prometheus-blackbox-exporter}/probe?module=http_${toString c.code}&target=${lib.escapeURL c.url}"
+    ) urlCfgs;
+    after = [ "prometheus-blackbox-exporter.service" ];
+    extraRemap = ''
+      parsed = parse_url!(.tags.endpoint)
+      .tags.server = string!(parsed.query.target)
+    '';
   };
 }

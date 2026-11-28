@@ -148,4 +148,13 @@ in
       ];
     };
   };
+
+  services.vector.promScrapes.vmauth = {
+    endpoint = "http://127.0.0.1:${toString config.ports.vmauth-internal}/metrics";
+    sinks = [
+      "victoriametrics"
+      "grafana_cloud"
+    ];
+    after = [ "vmauth.service" ];
+  };
 }

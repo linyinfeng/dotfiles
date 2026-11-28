@@ -36,26 +36,10 @@ in
       ];
     };
 
-    services.vector.settings = {
-      sources.node_exporter = {
-        type = "prometheus_scrape";
-        endpoints = [ "http://127.0.0.1:${toString config.ports.prometheus-node-exporter}/metrics" ];
-        scrape_interval_secs = 60;
-        scrape_timeout_secs = 15;
-        endpoint_tag = "endpoint";
-      };
-
-      transforms.node_exporter_remap = {
-        type = "remap";
-        inputs = [ "node_exporter" ];
-        source = ''
-          .tags.instance = "${config.networking.hostName}"
-          .tags.job = "node"
-          del(.tags.endpoint)
-        '';
-      };
-
-      sinks.victoriametrics.inputs = [ "node_exporter_remap" ];
+    services.vector.promScrapes.node_exporter = {
+      job = "node";
+      endpoint = "http://127.0.0.1:${toString config.ports.prometheus-node-exporter}/metrics";
+      after = [ "prometheus-node-exporter.service" ];
     };
   };
 }

@@ -73,4 +73,14 @@ in
       locations."/".proxyPass = "http://[::1]:${toString ports.garage-admin}";
     };
   };
+
+  services.vector.promScrapes.garage = {
+    endpoint = "http://[::1]:${toString ports.garage-admin}/metrics";
+    after = [ "garage.service" ];
+    credentials = [ "garage_metrics_token" ];
+    extraSource.auth = {
+      strategy = "bearer";
+      token = "SECRET[credentials.garage_metrics_token]";
+    };
+  };
 }

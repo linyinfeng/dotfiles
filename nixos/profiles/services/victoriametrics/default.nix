@@ -24,4 +24,13 @@
       client_max_body_size 64m;
     '';
   };
+
+  services.vector.promScrapes.victoriametrics = {
+    endpoint = "http://127.0.0.1:${toString config.ports.victoriametrics}/metrics";
+    sinks = [
+      "victoriametrics"
+      "grafana_cloud"
+    ];
+    after = [ "victoriametrics.service" ];
+  };
 }
