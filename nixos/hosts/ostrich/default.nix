@@ -20,7 +20,6 @@
           security.tpm.enable = true;
           services = {
             acme.enable = true;
-            garage.enable = true;
             llama-cpp.enable = true;
             nginx.enable = true;
             sunshine.enable = true;

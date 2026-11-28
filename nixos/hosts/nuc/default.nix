@@ -58,7 +58,6 @@ in
             forgejo.enable = true;
             frp-server.enable = true;
             fw-proxy-subscription.enable = true;
-            garage.enable = true;
             gnome-keyring.enable = true;
             godns.enable = true;
             hydra.enable = true;

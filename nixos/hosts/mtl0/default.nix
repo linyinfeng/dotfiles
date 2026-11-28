@@ -35,7 +35,6 @@ in
           dot-tar.enable = true;
           dotfiles-update-trigger.enable = true;
           frp-server.enable = true;
-          garage.enable = true;
           gitlab-runner-sicp.enable = true;
           hledger-web.enable = true;
           http-test.enable = true;

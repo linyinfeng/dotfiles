@@ -18,10 +18,10 @@ in
     settings = {
       db_engine = "lmdb";
       metadata_auto_snapshot_interval = "6h";
-      replication_factor = 3;
+      replication_factor = 1;
 
-      rpc_bind_addr = "[::]:${toString ports.garage-rpc}";
-      rpc_public_addr = "${config.networking.hostName}.ts.li7g.com:${toString ports.garage-rpc}";
+      rpc_bind_addr = "127.0.0.1:${toString ports.garage-rpc}";
+      rpc_public_addr = "127.0.0.1:${toString ports.garage-rpc}";
 
       s3_api = {
         s3_region = "garage";
@@ -57,19 +57,9 @@ in
   };
   systemd.services.garage.restartTriggers = [ config.sops.templates."garage-env".content ];
 
-  # peers reach this node over tailscale, dn42 or the public internet; the RPC
-  # secret authenticates them, so RPC is allowed on every transport
-  networking.firewall.allowedTCPPorts = [ ports.garage-rpc ];
-
   services.nginx.virtualHosts = {
     "s3.*" = vhostTls // {
-      serverAliases = [
-        "*.s3.li7g.com"
-        # regional entry points to the same cluster
-        "s3-ca.li7g.com"
-        "s3-hk.li7g.com"
-        "s3-cn.li7g.com"
-      ];
+      serverAliases = [ "*.s3.li7g.com" ];
       locations."/".proxyPass = "http://[::1]:${toString ports.garage-s3}";
       extraConfig = ''
         client_max_body_size 4G;

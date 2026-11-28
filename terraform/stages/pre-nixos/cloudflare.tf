@@ -127,7 +127,7 @@ locals {
     frp-hkg0       = { on = "hkg0", proxy = true }
     frp-mtl0       = { on = "mtl0", proxy = true }
     frp-nuc        = { on = "nuc", proxy = false }
-    garage-admin   = { on = "mtl0", proxy = true }
+    garage-admin   = { on = "toucan", proxy = true }
     git            = { on = "nuc", proxy = false }
     hermes         = { on = "nuc", proxy = false }
     hermes-proxy   = { on = "mtl0", proxy = true }
@@ -152,11 +152,8 @@ locals {
     pi-web         = { on = "nuc", proxy = false }
     portal         = { on = "mtl0", proxy = false }
     prebuilt-zip   = { on = "mtl0", proxy = false }
-    s3             = { on = "mtl0", proxy = true }
-    s3-ca          = { on = "mtl0", proxy = true }
-    s3-cn          = { on = "nuc", proxy = false }
-    s3-hk          = { on = "hkg0", proxy = true }
-    s3-web         = { on = "mtl0", proxy = true }
+    s3             = { on = "toucan", proxy = true }
+    s3-web         = { on = "toucan", proxy = true }
     sicp-staging   = { on = "nuc", proxy = false }
     smtp           = { on = "mtl0", proxy = false }
     social         = { on = "mtl0", proxy = true }
