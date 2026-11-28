@@ -1,6 +1,6 @@
 # Grafana Dashboards
 
-Managed by Terraform in [grafana.tf](../../stages/pre-nixos/grafana.tf).
+Managed by Terraform in [main.tf](../../stages/grafana/main.tf).
 
 ## Upstream Sources
 

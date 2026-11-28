@@ -55,11 +55,17 @@ let
       # stage interface: the previous stage's encrypted outputs
       "pre_nixos_outputs_path" = "\${SECRETS_DIR}/terraform/outputs/pre-nixos.yaml";
     };
+    grafana = {
+      "terraform_input_path" = "\${SECRETS_DIR}/terraform-inputs.yaml";
+      "predefined_secrets_path" = "\${SECRETS_DIR}/predefined.yaml";
+      "pre_nixos_outputs_path" = "\${SECRETS_DIR}/terraform/outputs/pre-nixos.yaml";
+    };
     incus-ostrich = { };
   };
   stageOrderList = [
     "pre-nixos"
     "post-nixos"
+    "grafana"
   ];
   manualStages = [
     "intermediate-ca"

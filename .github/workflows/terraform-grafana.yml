@@ -1,0 +1,47 @@
+name: "Terraform grafana"
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: push-to-main
+  queue: max
+
+permissions:
+  contents: read
+
+env:
+  SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+  DOTFILES_DIR: dotfiles
+  SECRETS_DIR: infrastructure-secrets
+  TERRAFORM_STAGE: grafana
+
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: infrastructure
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          path: dotfiles
+          token: "${{ secrets.PAT_FOR_AUTOMATED_UPDATE }}"
+      - name: Setup
+        uses: ./dotfiles/.github/actions/terraform-setup
+        with:
+          stage: grafana
+          secrets-repo-token: ${{ secrets.PAT_FOR_AUTOMATED_UPDATE }}
+          cachix-signing-key: ${{ secrets.CACHIX_SIGNING_KEY }}
+      - name: Terraform pipe
+        run: |
+          nix develop ./dotfiles --command maintain terraform pipe grafana -- -auto-approve
+      - name: Notify
+        if: failure()
+        run: |
+          set -e
+          nix develop ./dotfiles --command sops exec-file infrastructure-secrets/terraform/outputs/pre-nixos.yaml 'yq ".ntfy_sh_topic_secret.value" "{}" > ntfy-topic-secret'
+          curl \
+            --header "Title: Terraform grafana" \
+            --header "Tags: terraform" \
+            --data "grafana apply failed, run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            "https://ntfy.sh/main-$(cat ntfy-topic-secret)"
