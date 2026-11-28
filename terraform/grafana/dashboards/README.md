@@ -19,10 +19,10 @@ Managed by Terraform in [grafana.tf](../../stages/pre-nixos/grafana.tf).
   - Upstream: [VictoriaMetrics/VictoriaMetrics (vmauth)][vmauth-upstream]
   - Adaptations: pin datasource to `__DS_UID__`; drop datasource variable and
     `__inputs`; query `$job` via `vmauth_config_last_reload_successful`.
-- **`garage.json`**
+- **`garage.json`** (`main-v2`, dashboard version `36`)
   - Upstream: [deuxfleurs/garage][garage-upstream]
-  - Adaptations: pin datasource to `victoriametrics`; drop upstream hardcoded
-    `10.83.2.3:3903` exclusion override.
+  - Adaptations: pin datasource to `victoriametrics`; drop datasource variable
+    and upstream hardcoded `10.83.2.3:3903` exclusion override.
 - **`minecraft.json`** (Grafana.com [14755][mc-gnet])
   - Currently commented out in `grafana.tf`.
 - **`system.json`**, **`http-response.json`**
@@ -80,6 +80,24 @@ VMAUTH_METRIC="vmauth_config_last_reload_successful"
 sed -i \
   "s/vm_app_version{version=~\\\\\"\\^vmauth\\.\\*\\\\\"}/$VMAUTH_METRIC/g" \
   "$DIR/vmauth.json"
+
+nix fmt
+```
+
+## Upgrading Garage Dashboard
+
+```bash
+GARAGE_URL="https://git.deuxfleurs.fr/Deuxfleurs/garage/raw/branch/main-v2"
+GARAGE_PATH="script/telemetry/grafana-garage-dashboard-prometheus.json"
+OUT="terraform/grafana/dashboards/garage.json"
+
+curl -fsSL "$GARAGE_URL/$GARAGE_PATH" -o "$OUT"
+jq '
+  walk(if type == "string" and . == "${datasource}"
+       then "victoriametrics" else . end)
+  | .templating.list |= map(select(.type != "datasource"))
+  | (.panels[] | select(.id == 6)).fieldConfig.overrides = []
+' "$OUT" > "$OUT.tmp" && mv "$OUT.tmp" "$OUT"
 
 nix fmt
 ```
