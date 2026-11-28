@@ -1,8 +1,8 @@
 { config, lib, ... }:
 let
   inherit (config.lib.self.data)
-    influxdb_url
-    influxdb_username
+    grafana_cloud_prom_remote_write_endpoint
+    grafana_cloud_prom_username
     ;
   vmauthEnabled = config.world.profiles.services.vmauth.enable;
   selfMonitoringInputs =
@@ -99,12 +99,12 @@ in
         sinks.grafana_cloud = {
           type = "prometheus_remote_write";
           inputs = selfMonitoringInputs;
-          endpoint = "${influxdb_url}/api/prom/push";
+          endpoint = grafana_cloud_prom_remote_write_endpoint;
           healthcheck.enabled = false;
           auth = {
             strategy = "basic";
-            user = toString influxdb_username;
-            password = "SECRET[credentials.influxdb_token]";
+            user = toString grafana_cloud_prom_username;
+            password = "SECRET[credentials.grafana_cloud_prom_token]";
           };
         };
       })
@@ -149,7 +149,9 @@ in
     ++ lib.optional enableMetrics "victoriametrics_write_token:${
       config.sops.secrets."victoriametrics_write_token".path
     }"
-    ++ lib.optional enableGrafanaCloud "influxdb_token:${config.sops.secrets."influxdb_token".path}"
+    ++ lib.optional enableGrafanaCloud "grafana_cloud_prom_token:${
+      config.sops.secrets."grafana_cloud_prom_token".path
+    }"
     ++ lib.optional config.services.garage.enable "garage_metrics_token:${
       config.sops.secrets."garage_metrics_token".path
     }";
@@ -169,7 +171,7 @@ in
       };
     })
     (lib.mkIf enableGrafanaCloud {
-      influxdb_token = {
+      grafana_cloud_prom_token = {
         terraformOutput.enable = true;
         restartUnits = [ "vector.service" ];
       };

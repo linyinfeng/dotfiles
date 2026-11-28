@@ -36,15 +36,16 @@ output "grafana_cloud_stack_slug" {
   sensitive = false
 }
 
-output "loki_username" {
-  value     = tostring(grafana_cloud_stack.yinfeng.logs_user_id)
+# self-monitoring Prometheus remote_write push credentials (consumed by toucan vector)
+output "grafana_cloud_prom_remote_write_endpoint" {
+  value     = grafana_cloud_stack.yinfeng.prometheus_remote_write_endpoint
   sensitive = false
 }
-output "loki_host" {
-  value     = regex("^(\\w+)://(.*)$", grafana_cloud_stack.yinfeng.logs_url)[1]
+output "grafana_cloud_prom_username" {
+  value     = tostring(grafana_cloud_stack.yinfeng.prometheus_user_id)
   sensitive = false
 }
-output "loki_password" {
+output "grafana_cloud_prom_token" {
   value     = grafana_cloud_access_policy_token.logging.token
   sensitive = true
 }

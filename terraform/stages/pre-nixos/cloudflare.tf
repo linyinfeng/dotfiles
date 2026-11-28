@@ -137,7 +137,6 @@ locals {
     hydra           = { on = "nuc", proxy = false }
     hydra-proxy     = { on = "hkg0", proxy = true }
     hydra-runner    = { on = "nuc", proxy = false }
-    influxdb        = { on = "mtl0", proxy = true }
     jellyfin        = { on = "nuc", proxy = false }
     llama-cpp       = { on = "ostrich", proxy = false }
     llm             = { on = "hkg0", proxy = true }

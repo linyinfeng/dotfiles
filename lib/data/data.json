@@ -20,9 +20,9 @@
   "garage_backup_hosts_json": "[\"hkg0\",\"mtl0\",\"nuc\",\"ostrich\",\"parrot\",\"sparrow\",\"toucan\",\"xps8930\"]",
   "garage_pastebin_key_id": "GKb0704acb2c6549d7322d8b42",
   "garage_sicp_staging_key_id": "GK439502b66b234bebeb495082",
+  "grafana_cloud_prom_remote_write_endpoint": "https://prometheus-prod-13-prod-us-east-0.grafana.net/api/prom/push",
+  "grafana_cloud_prom_username": "963783",
   "grafana_cloud_stack_slug": "yinfeng",
-  "influxdb_url": "https://prometheus-prod-13-prod-us-east-0.grafana.net",
-  "influxdb_username": 963783,
   "intermediate_ca_certificates": {
     "incus-v1": "-----BEGIN CERTIFICATE-----\nMIICIzCCAaqgAwIBAgIRAN9hLHTqn2s8+RLSp+kpqDQwCgYIKoZIzj0EAwMwLDEQ\nMA4GA1UEChMHWWluZmVuZzEYMBYGA1UEAxMPWWluZmVuZyBSb290IENBMB4XDTI2\nMTEwMzE0MjQxM1oXDTMxMTEwMjE0MjQxM1owRDEQMA4GA1UEChMHWWluZmVuZzEw\nMC4GA1UEAxMnWWluZmVuZyBJbmN1cyBDbGllbnQgSW50ZXJtZWRpYXRlIENBIHYx\nMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAEyNDcQIDg1IZjyux5cf4FxypDQyVOJJl2\nTVP9OTVgYe9sc9QoWlDd/iOYZBXwSR+xMwn7W8jU39lAyJADImSm9NNqRZ6ZWqeQ\nfdCluv1j7G69TAjqHHGOxLqlNBbvNvlmo3gwdjAOBgNVHQ8BAf8EBAMCAQYwEwYD\nVR0lBAwwCgYIKwYBBQUHAwIwDwYDVR0TAQH/BAUwAwEB/zAdBgNVHQ4EFgQUGObR\nkPF3uA+X7CjLe4y/7uqLNWEwHwYDVR0jBBgwFoAU/93i3EpMCB621fEUGsq83tgT\nrG8wCgYIKoZIzj0EAwMDZwAwZAIwJ1vk0dTqFDIdfc7FzhoqxrYz+9JBEZmpgTfk\nGMI7sVn0GbqY+5S3+bDzb3dGz5StAjA+9YnRXCC+Cq6MO/6sGNrYrd72/03b/T3e\n+7DNN8Wlw6ieo6k5j4xgMzhngsch3t8=\n-----END CERTIFICATE-----\n",
     "mesh-v1": "-----BEGIN CERTIFICATE-----\nMIICBjCCAYygAwIBAgIQUPOa7bLJxhEP2+OzWkIaJTAKBggqhkjOPQQDAzAsMRAw\nDgYDVQQKEwdZaW5mZW5nMRgwFgYDVQQDEw9ZaW5mZW5nIFJvb3QgQ0EwHhcNMjYx\nMTAxMTMyMDM2WhcNMzExMDMxMTMyMDM2WjA8MRAwDgYDVQQKEwdZaW5mZW5nMSgw\nJgYDVQQDEx9ZaW5mZW5nIE1lc2ggSW50ZXJtZWRpYXRlIENBIHYxMHYwEAYHKoZI\nzj0CAQYFK4EEACIDYgAE3zH15sz+R9+yapW4eBO8c2TtXkYa0M1Fe/cq0ZPhWUpk\nKirPQ7RuuLqSEanB9oyEmUZ12FxKoHMWP1rLv/p+B/QL7AwgOtnxGMdHZZilDsuf\nO2nP+sG0ElhxgQ2PGqWYo2MwYTAOBgNVHQ8BAf8EBAMCAQYwDwYDVR0TAQH/BAUw\nAwEB/zAdBgNVHQ4EFgQUjok3t5NsaCAab78a9XhmoJhhugYwHwYDVR0jBBgwFoAU\n/93i3EpMCB621fEUGsq83tgTrG8wCgYIKoZIzj0EAwMDaAAwZQIxANP3FHB8Cbfm\njaMbFbbNH83DjgB5+75Zk6klrulusNdwzFQJmnjXrbApFZW2kDP2CgIwNw+otfPG\n/5j1jTrIoYKfp8WdSafrsEXM0LYlpwysHe00Xw+eq306vuxZiB3Vdr2T\n-----END CERTIFICATE-----\n",
@@ -34,8 +34,6 @@
     "services": "services-v1"
   },
   "iperf_public_key": "-----BEGIN PUBLIC KEY-----\nMIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEArGOX8NpjhIj0jtwSR9uC\nlhUmopJrcgi96y/0fRHTqKfiJTWHa0Ly+m267KyfvGRsqq0u/eTLnkhaaj0esia1\nJ4u8kNt9n041aNjb1PlSa4VlQErw+Kj0wEe+TybWIeavSEGs+FeS5QhIfwoBYUKE\n7q997C9RYW3vu0yktIvKo5j9a6+CnyDZZs1SY3LIXiBqEPHQqiFoBks04AFm1Sjk\nfpvk7qsc6x0knQRtebIZooecqT2MPYMwsiqUC6Y8sraj7f2akq6LrDrzccL79Djl\npTnvtLxpp0by9w35BwiBND3fghl+3ciyg9cJFscg3KqTuUGqCO5c7Dw6bwz90qAr\nMFlLniOOQh+UECX9LmlYEE+QwmrCtcRKPQoscU283RB2Jw132GRXtPF7r72KbXSq\nc/iKyxi9mYDnV4yfZcuKXHe74cOoFFpbyOdT6vT5F426zc966Dkqj8PV6fS458kx\nS2Igbw5qYJGbPP2Syyeq/ZuGepW37KPHgXF/H+R/GT4M7FYpzTmmVnKfQDbHOX4s\nxf6yv01fpq7etBDOv4uO/PmeBJ1m0uLwRJInlcxxv2G99WCxMv5JrI/qQNcmP8lm\nA4xmGUOfrYEq7/cMththvoBRhCry1cnPD1bNZO3IgFCTuA9pyza7q7OkuGgAIwL/\nsN4mXJSdQbgULBC4c0U3J+cCAwEAAQ==\n-----END PUBLIC KEY-----\n",
-  "loki_host": "logs-prod-006.grafana.net",
-  "loki_username": "584508",
   "r2_cache_bucket_name": "cache-li7g-com",
   "r2_cache_key_id": "791a35c2f30f15ef02f6d8d8a4b213a8",
   "r2_s3_api_url": "4257ee8976af3fefced40d54be5d0713.r2.cloudflarestorage.com",
@@ -130,10 +128,6 @@
     "hydra-runner": {
       "on": "nuc",
       "proxy": false
-    },
-    "influxdb": {
-      "on": "mtl0",
-      "proxy": true
     },
     "jellyfin": {
       "on": "nuc",

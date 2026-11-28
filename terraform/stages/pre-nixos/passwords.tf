@@ -26,44 +26,12 @@ output "transmission_hashed_password" {
   value     = htpasswd_password.transmission.sha512
   sensitive = true
 }
-resource "random_password" "loki" {
-  length  = 32
-  special = false
-}
-resource "random_password" "loki_salt" {
-  length  = 8
-  special = false
-}
-resource "htpasswd_password" "loki" {
-  password = random_password.loki.result
-  salt     = random_password.loki_salt.result
-}
-output "loki_hashed_password" {
-  value     = htpasswd_password.loki.sha512
-  sensitive = true
-}
-resource "random_password" "influxdb" {
-  length  = 32
-  special = false
-}
-output "influxdb_password" {
-  value     = random_password.influxdb.result
-  sensitive = true
-}
 resource "random_password" "rcon" {
   length  = 32
   special = false
 }
 output "rcon_password" {
   value     = random_password.rcon.result
-  sensitive = true
-}
-resource "random_password" "grafana" {
-  length  = 32
-  special = false
-}
-output "grafana_password" {
-  value     = random_password.grafana.result
   sensitive = true
 }
 resource "random_password" "hermes_grafana_webhook" {
