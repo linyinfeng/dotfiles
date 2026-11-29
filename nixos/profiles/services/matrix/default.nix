@@ -18,7 +18,10 @@ let
   localMediaCacheDays = 14;
   pruneLocalMediaScript = pkgs.writeShellApplication {
     name = "matrix-synapse-prune-local-media";
-    runtimeInputs = [ pkgs.rclone ];
+    runtimeInputs = [
+      pkgs.findutils
+      pkgs.rclone
+    ];
     text = ''
       export RCLONE_CONFIG_GARAGE_TYPE=s3
       export RCLONE_CONFIG_GARAGE_PROVIDER=Other
@@ -32,21 +35,28 @@ let
       RCLONE_CONFIG_GARAGE_SECRET_ACCESS_KEY="$(<"$CREDENTIALS_DIRECTORY/access-key")"
 
       media_store="${config.services.matrix-synapse.dataDir}/media_store"
-      for subdir in local_content local_thumbnails; do
-        src="$media_store/$subdir"
-        if [ -d "$src" ]; then
-          rclone move \
-            --config /dev/null \
-            --no-traverse \
-            --min-age "${toString localMediaCacheDays}d" \
-            --size-only \
-            --transfers 1 \
-            --checkers 2 \
-            --tpslimit 4 \
-            --delete-empty-src-dirs \
-            "$src" "garage:${s3MediaBucket}/$subdir"
-        fi
-      done
+      local_content="$media_store/local_content"
+      if [ -d "$local_content" ]; then
+        rclone move \
+          --config /dev/null \
+          --no-traverse \
+          --min-age "${toString localMediaCacheDays}d" \
+          --size-only \
+          --transfers 1 \
+          --checkers 2 \
+          --tpslimit 4 \
+          --delete-empty-src-dirs \
+          "$local_content" "garage:${s3MediaBucket}/local_content"
+      fi
+
+      # Local thumbnails are regenerable caches (dynamic_thumbnails = true);
+      # prune old local copies directly to avoid storing tens of thousands of
+      # cold thumbnail objects in Garage's LMDB metadata.
+      local_thumbnails="$media_store/local_thumbnails"
+      if [ -d "$local_thumbnails" ]; then
+        find "$local_thumbnails" -type f -mtime "+${toString localMediaCacheDays}" -delete
+        find "$local_thumbnails" -mindepth 1 -type d -empty -delete
+      fi
     '';
   };
 in
