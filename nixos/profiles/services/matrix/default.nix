@@ -648,6 +648,7 @@ lib.mkMerge [
           port = 465;
           username = "matrix@li7g.com";
         };
+        telemetry.metrics.exporter = "prometheus";
         upstream_oauth2.providers = [
           {
             id = "01KB9Q7Y2M4N8P3R6S9T2V5W8X";
