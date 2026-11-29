@@ -15,9 +15,18 @@
     };
   };
   # TODO drop once commit-notifier's NixOS module uses pkgs.gitMinimal
-  systemd.services.commit-notifier.path = lib.mkForce [ pkgs.gitMinimal ];
-  systemd.services.commit-notifier-maintenance.path = lib.mkForce [ pkgs.gitMinimal ];
-  systemd.services.commit-notifier.serviceConfig.LimitNOFILE = 65535;
+  systemd.services.commit-notifier.path = lib.mkForce [
+    pkgs.coreutils
+    pkgs.gitMinimal
+  ];
+  systemd.services.commit-notifier-maintenance.path = lib.mkForce [
+    pkgs.coreutils
+    pkgs.gitMinimal
+  ];
+  systemd.services.commit-notifier = {
+    after = [ "nss-lookup.target" ];
+    serviceConfig.LimitNOFILE = 65535;
+  };
   sops.secrets."telegram_bot_commit_notifier" = {
     predefined.enable = true;
     restartUnits = [ "commit-notifier.service" ];
