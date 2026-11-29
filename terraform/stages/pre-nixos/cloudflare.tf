@@ -151,8 +151,8 @@ locals {
     pi-web          = { on = "nuc", proxy = false }
     portal          = { on = "mtl0", proxy = false }
     prebuilt-zip    = { on = "mtl0", proxy = false }
-    s3              = { on = "toucan", proxy = true }
-    s3-web          = { on = "toucan", proxy = true }
+    s3              = { on = "toucan", proxy = false }
+    s3-web          = { on = "toucan", proxy = false }
     sicp-staging    = { on = "nuc", proxy = false }
     smtp            = { on = "mtl0", proxy = false }
     social          = { on = "mtl0", proxy = true }
@@ -190,6 +190,26 @@ resource "cloudflare_dns_record" "general_cname" {
   ttl     = 1
   type    = "CNAME"
   content = "${each.value.on}.${cloudflare_zone.com_li7g.name}"
+  zone_id = cloudflare_zone.com_li7g.id
+}
+
+resource "cloudflare_dns_record" "s3_wildcard" {
+  name = "*.s3.${cloudflare_zone.com_li7g.name}"
+  # cloudflare's free edge ssl certificate only covers first-level subdomains
+  proxied = false
+  ttl     = 1
+  type    = "CNAME"
+  content = "toucan.${cloudflare_zone.com_li7g.name}"
+  zone_id = cloudflare_zone.com_li7g.id
+}
+
+resource "cloudflare_dns_record" "s3_web_wildcard" {
+  name = "*.s3-web.${cloudflare_zone.com_li7g.name}"
+  # cloudflare's free edge ssl certificate only covers first-level subdomains
+  proxied = false
+  ttl     = 1
+  type    = "CNAME"
+  content = "toucan.${cloudflare_zone.com_li7g.name}"
   zone_id = cloudflare_zone.com_li7g.id
 }
 

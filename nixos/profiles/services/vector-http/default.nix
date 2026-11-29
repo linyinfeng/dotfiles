@@ -98,6 +98,13 @@ let
         code = 200;
       }
     ];
+    s3 = [
+      {
+        url = "https://s3.li7g.com";
+        code = 403;
+      }
+    ];
+    s3-web = [ ];
   };
   overrides = {
     hermes-proxy = [
@@ -142,13 +149,6 @@ let
         code = 200;
       }
     ];
-    s3 = [
-      {
-        url = "https://s3.li7g.com";
-        code = 403;
-      }
-    ];
-    s3-web = [ ];
     garage-admin = [
     ];
     frp-mtl0 = [ ];

@@ -28,6 +28,8 @@ resource "acme_certificate" "li7g_com" {
     "*.zt.li7g.com",
     "*.dn42.li7g.com",
     "*.endpoints.li7g.com",
+    "*.s3.li7g.com",
+    "*.s3-web.li7g.com",
   ]
 
   dns_challenge {
