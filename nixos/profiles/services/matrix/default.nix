@@ -97,9 +97,7 @@ lib.mkMerge [
         dynamic_thumbnails = true;
         allow_public_rooms_over_federation = true;
 
-        enable_registration = true;
-        registration_requires_token = true;
-        registrations_require_3pid = [ "email" ];
+        enable_registration = false;
 
         media_retention = {
           # no retention for local media to keep stickers
@@ -148,6 +146,11 @@ lib.mkMerge [
           notif_from = "matrix@li7g.com";
           force_tls = true;
           smtp_pass = config.sops.placeholder."mail_password";
+        };
+        matrix_authentication_service = {
+          enabled = true;
+          endpoint = "https://matrix-auth.li7g.com/";
+          secret = config.sops.placeholder."mas_synapse_secret";
         };
         media_storage_providers = [
           {
@@ -215,36 +218,6 @@ lib.mkMerge [
           ensureDBOwnership = true;
         }
       ];
-    };
-  }
-
-  # oidc
-  {
-    services.matrix-synapse.settings.oidc_providers = [
-      {
-        allow_existing_users = true;
-        idp_id = "zitadel";
-        idp_name = "Zitadel";
-        issuer = config.lib.self.data.zitadel_issuer;
-        client_id = config.lib.self.data.zitadel_synapse_client_id;
-        client_secret_path = config.sops.secrets."zitadel_synapse_client_secret".path;
-        scopes = [
-          "openid"
-          "profile"
-        ];
-        user_mapping_provider = {
-          config = {
-            # matrix localparts must be lowercase
-            localpart_template = "{{ user.preferred_username | lower }}";
-            display_name_template = "{{ user.name }}";
-          };
-        };
-      }
-    ];
-    sops.secrets."zitadel_synapse_client_secret" = {
-      terraformOutput.enable = true;
-      owner = config.users.users.matrix-synapse.name;
-      restartUnits = [ "matrix-synapse.service" ];
     };
   }
 
@@ -501,6 +474,9 @@ lib.mkMerge [
     services.nginx.virtualHosts."matrix.*" = {
       forceSSL = true;
       inherit (config.security.acme.tfCerts."li7g_com".nginxSettings) sslCertificate sslCertificateKey;
+      locations."~ ^/_matrix/client/(.*)/(login|logout|refresh)" = {
+        proxyPass = "http://127.0.0.1:${toString config.ports.matrix-auth}";
+      };
       locations."/_matrix" = {
         proxyPass = "http://127.0.0.1:${toString config.ports.matrix}";
         extraConfig = ''
