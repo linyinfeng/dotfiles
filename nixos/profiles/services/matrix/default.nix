@@ -78,6 +78,9 @@ lib.mkMerge [
         server_name = "li7g.com";
         public_baseurl = "https://matrix.li7g.com";
         admin_contact = "mailto:lin.yinfeng@outlook.com";
+        signing_key_path = config.sops.secrets."synapse_signing_key".path;
+        max_upload_size = "50M";
+        enable_metrics = true;
 
         database = {
           name = "psycopg2";
@@ -120,6 +123,13 @@ lib.mkMerge [
                 ];
               }
             ];
+          }
+          {
+            bind_addresses = [ "127.0.0.1" ];
+            port = config.ports.matrix-metrics;
+            tls = false;
+            type = "metrics";
+            resources = [ ];
           }
         ];
       };
@@ -187,22 +197,14 @@ lib.mkMerge [
     };
 
     systemd.services.matrix-synapse = {
-      # copy signing key to signing key path
-      serviceConfig.ExecStartPre = lib.mkBefore [
-        (
-          "+"
-          + (pkgs.writeShellScript "matrix-synapse-fix-permissions" ''
-            cp "${
-              config.sops.secrets."synapse_signing_key".path
-            }" "${config.services.matrix-synapse.settings.signing_key_path}"
-            chown matrix-synapse:matrix-synapse "${config.services.matrix-synapse.settings.signing_key_path}"
-          '')
-        )
-      ];
+      after = [ "postgresql.service" ];
       restartTriggers = [ config.sops.templates."synapse-extra-config".file ];
     };
 
-    systemd.services.matrix-synapse.after = [ "postgresql.service" ];
+    services.vector.promScrapes.synapse = {
+      endpoint = "http://127.0.0.1:${toString config.ports.matrix-metrics}/_synapse/metrics";
+      after = [ "matrix-synapse.service" ];
+    };
     services.postgresql = {
       ensureDatabases = [
         "matrix-synapse" # TODO locale problem
@@ -501,6 +503,10 @@ lib.mkMerge [
       inherit (config.security.acme.tfCerts."li7g_com".nginxSettings) sslCertificate sslCertificateKey;
       locations."/_matrix" = {
         proxyPass = "http://127.0.0.1:${toString config.ports.matrix}";
+        extraConfig = ''
+          client_max_body_size 50M;
+          proxy_request_buffering off;
+        '';
       };
       locations."/_synapse" = {
         proxyPass = "http://127.0.0.1:${toString config.ports.matrix}";
@@ -555,7 +561,4 @@ lib.mkMerge [
       };
     };
   }
-
-  # backup
-  { services.restic.backups.b2.paths = [ "/var/lib/matrix-synapse" ]; }
 ]
