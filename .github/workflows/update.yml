@@ -27,7 +27,7 @@ jobs:
           # Use the PAT so staging pushes and update PRs trigger CI.
           token: "${{ secrets.PAT_FOR_AUTOMATED_UPDATE }}"
       - name: Install nix
-        uses: cachix/install-nix-action@v31
+        uses: cachix/install-nix-action@v32
         with:
           nix_path: nixpkgs=channel:nixos-unstable
           extra_nix_config: |
