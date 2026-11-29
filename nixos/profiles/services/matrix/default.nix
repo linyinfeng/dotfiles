@@ -12,6 +12,11 @@ let
       ${./mixin-config.json} \
       > $out/config.json
   '';
+  ketesa-config = pkgs.writeTextDir "config.json" (
+    builtins.toJSON {
+      restrictBaseUrl = "https://matrix.li7g.com";
+    }
+  );
   s3MediaBucket = "matrix-media";
   s3MediaEndpoint = "https://s3.li7g.com";
   s3MediaRegion = "garage";
@@ -533,12 +538,21 @@ lib.mkMerge [
     passthru.sable-web-config = sable-web-config;
   }
 
-  # synapse admin
+  # synapse admin (ketesa)
   {
     services.nginx.virtualHosts."synapse-admin.*" = {
       forceSSL = true;
       inherit (config.security.acme.tfCerts."li7g_com".nginxSettings) sslCertificate sslCertificateKey;
-      locations."/".root = pkgs.synapse-admin;
+      locations."/" = {
+        root = pkgs.ketesa;
+        tryFiles = "$uri $uri/ /index.html";
+      };
+      locations."= /config.json" = {
+        root = ketesa-config;
+        extraConfig = ''
+          add_header Cache-Control "no-cache";
+        '';
+      };
     };
   }
 
