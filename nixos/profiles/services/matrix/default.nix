@@ -5,10 +5,10 @@
   ...
 }:
 let
-  element-web-config = pkgs.runCommand "element-web-config" { } ''
+  sable-web-config = pkgs.runCommand "sable-web-config" { } ''
     mkdir -p $out
     "${pkgs.jq}/bin/jq" -s ".[0] * .[1]" \
-      "${pkgs.element-web}/config.json" \
+      "${pkgs.linyinfeng.sable-web}/config.json" \
       ${./mixin-config.json} \
       > $out/config.json
   '';
@@ -501,13 +501,36 @@ lib.mkMerge [
         proxyPass = "http://127.0.0.1:${toString config.ports.matrix}";
       };
       locations."/" = {
-        root = pkgs.element-web;
+        root = pkgs.linyinfeng.sable-web;
+        tryFiles = "$uri $uri.html $uri/ /404.html";
       };
-      locations."/config.json" = {
-        root = element-web-config;
+      locations."/_app/immutable/" = {
+        root = pkgs.linyinfeng.sable-web;
+        tryFiles = "$uri =404";
+        extraConfig = ''
+          add_header Cache-Control "public, max-age=31536000, immutable";
+        '';
+      };
+      locations."= /index.html" = {
+        root = pkgs.linyinfeng.sable-web;
+        extraConfig = ''
+          add_header Cache-Control "no-cache";
+        '';
+      };
+      locations."= /404.html" = {
+        root = pkgs.linyinfeng.sable-web;
+        extraConfig = ''
+          add_header Cache-Control "no-cache";
+        '';
+      };
+      locations."= /config.json" = {
+        root = sable-web-config;
+        extraConfig = ''
+          add_header Cache-Control "no-cache";
+        '';
       };
     };
-    passthru.element-web-config = element-web-config;
+    passthru.sable-web-config = sable-web-config;
   }
 
   # synapse admin
