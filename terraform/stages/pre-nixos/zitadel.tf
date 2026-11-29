@@ -65,3 +65,35 @@ output "zitadel_synapse_client_secret" {
   value     = zitadel_application_oidc.synapse.client_secret
   sensitive = true
 }
+
+resource "zitadel_application_oidc" "mas" {
+  org_id     = zitadel_project.services.org_id
+  project_id = zitadel_project.services.id
+  name       = "Matrix Authentication Service"
+
+  redirect_uris             = ["https://matrix-auth.li7g.com/upstream/callback/01KB9Q7Y2M4N8P3R6S9T2V5W8X"]
+  post_logout_redirect_uris = ["https://matrix-auth.li7g.com/"]
+
+  response_types = ["OIDC_RESPONSE_TYPE_CODE"]
+  grant_types = [
+    "OIDC_GRANT_TYPE_AUTHORIZATION_CODE",
+    "OIDC_GRANT_TYPE_REFRESH_TOKEN",
+  ]
+
+  app_type         = "OIDC_APP_TYPE_WEB"
+  auth_method_type = "OIDC_AUTH_METHOD_TYPE_BASIC"
+  version          = "OIDC_VERSION_1_0"
+  dev_mode         = false
+
+  id_token_userinfo_assertion = true
+  access_token_type           = "OIDC_TOKEN_TYPE_BEARER"
+}
+
+output "zitadel_mas_client_id" {
+  value     = nonsensitive(zitadel_application_oidc.mas.client_id)
+  sensitive = false
+}
+output "zitadel_mas_client_secret" {
+  value     = zitadel_application_oidc.mas.client_secret
+  sensitive = true
+}

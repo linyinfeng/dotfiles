@@ -142,6 +142,7 @@ locals {
     llm             = { on = "hkg0", proxy = true }
     mastodon        = { on = "mtl0", proxy = true }
     matrix          = { on = "mtl0", proxy = true }
+    matrix-auth     = { on = "mtl0", proxy = true }
     matrix-qq       = { on = "nuc", proxy = false }
     mc              = { on = "nuc", proxy = false }
     nuc-proxy       = { on = "mtl0", proxy = true }

@@ -561,4 +561,191 @@ lib.mkMerge [
       };
     };
   }
+
+  # matrix authentication service (MAS)
+  {
+    services.matrix-authentication-service = {
+      enable = true;
+      createDatabase = true;
+      credentials = {
+        "mas-encryption-key" = config.sops.secrets."mas_encryption_key".path;
+        "mas-signing-key-rsa" = config.sops.secrets."mas_signing_key_rsa".path;
+        "mas-signing-key-ec" = config.sops.secrets."mas_signing_key_ec".path;
+        "mas-synapse-secret" = config.sops.secrets."mas_synapse_secret".path;
+        "zitadel-mas-client-secret" = config.sops.secrets."zitadel_mas_client_secret".path;
+      };
+      extraConfigFiles = [
+        config.sops.templates."mas-extra-config".path
+      ];
+      settings = {
+        http = {
+          public_base = "https://matrix-auth.li7g.com/";
+          issuer = "https://matrix-auth.li7g.com/";
+          trusted_proxies = [
+            "127.0.0.1/8"
+            "::1/128"
+          ];
+          listeners = [
+            {
+              name = "web";
+              resources = [
+                { name = "discovery"; }
+                { name = "human"; }
+                { name = "oauth"; }
+                { name = "compat"; }
+                { name = "graphql"; }
+                { name = "assets"; }
+              ];
+              binds = [
+                {
+                  host = "127.0.0.1";
+                  port = config.ports.matrix-auth;
+                }
+              ];
+              proxy_protocol = false;
+            }
+            {
+              name = "internal";
+              resources = [
+                { name = "health"; }
+                { name = "prometheus"; }
+              ];
+              binds = [
+                {
+                  host = "127.0.0.1";
+                  port = config.ports.matrix-auth-internal;
+                }
+              ];
+              proxy_protocol = false;
+            }
+          ];
+        };
+        secrets = {
+          encryption_file = "\${CREDENTIALS_DIRECTORY}/mas-encryption-key";
+          keys = [
+            {
+              kid = "rsa-1";
+              key_file = "\${CREDENTIALS_DIRECTORY}/mas-signing-key-rsa";
+            }
+            {
+              kid = "ec-1";
+              key_file = "\${CREDENTIALS_DIRECTORY}/mas-signing-key-ec";
+            }
+          ];
+        };
+        matrix = {
+          kind = "synapse";
+          homeserver = "li7g.com";
+          endpoint = "http://127.0.0.1:${toString config.ports.matrix}/";
+          secret_file = "\${CREDENTIALS_DIRECTORY}/mas-synapse-secret";
+        };
+        passwords = {
+          enabled = true;
+          schemes = [
+            {
+              version = 1;
+              algorithm = "bcrypt";
+              unicode_normalization = true;
+            }
+            {
+              version = 2;
+              algorithm = "argon2id";
+            }
+          ];
+          minimum_complexity = 3;
+        };
+        account = {
+          password_registration_enabled = true;
+          password_registration_email_required = true;
+          registration_token_required = true;
+          password_change_allowed = true;
+          password_recovery_enabled = true;
+          email_change_allowed = true;
+          displayname_change_allowed = true;
+        };
+        email = {
+          from = ''"Matrix" <matrix@li7g.com>'';
+          reply_to = ''"Matrix" <matrix@li7g.com>'';
+          transport = "smtp";
+          mode = "tls";
+          hostname = "smtp.li7g.com";
+          port = 465;
+          username = "matrix@li7g.com";
+        };
+        upstream_oauth2.providers = [
+          {
+            id = "01KB9Q7Y2M4N8P3R6S9T2V5W8X";
+            synapse_idp_id = "oidc-zitadel";
+            human_name = "Zitadel";
+            issuer = config.lib.self.data.zitadel_issuer;
+            client_id = config.lib.self.data.zitadel_mas_client_id;
+            client_secret_file = "\${CREDENTIALS_DIRECTORY}/zitadel-mas-client-secret";
+            token_endpoint_auth_method = "client_secret_basic";
+            scope = "openid profile email";
+            claims_imports = {
+              localpart = {
+                action = "require";
+                template = "{{ user.preferred_username | lower }}";
+              };
+              displayname = {
+                action = "suggest";
+                template = "{{ user.name }}";
+              };
+              email = {
+                action = "suggest";
+                template = "{{ user.email }}";
+              };
+            };
+          }
+        ];
+      };
+    };
+
+    sops.templates."mas-extra-config".content = builtins.toJSON {
+      email.password = config.sops.placeholder."mail_password";
+    };
+
+    sops.secrets = {
+      "mas_encryption_key" = {
+        terraformOutput.enable = true;
+        restartUnits = [ "matrix-authentication-service.service" ];
+      };
+      "mas_synapse_secret" = {
+        terraformOutput.enable = true;
+        restartUnits = [
+          "matrix-authentication-service.service"
+          "matrix-synapse.service"
+        ];
+      };
+      "mas_signing_key_rsa" = {
+        terraformOutput.enable = true;
+        restartUnits = [ "matrix-authentication-service.service" ];
+      };
+      "mas_signing_key_ec" = {
+        terraformOutput.enable = true;
+        restartUnits = [ "matrix-authentication-service.service" ];
+      };
+      "zitadel_mas_client_secret" = {
+        terraformOutput.enable = true;
+        restartUnits = [ "matrix-authentication-service.service" ];
+      };
+    };
+
+    systemd.services.matrix-authentication-service.restartTriggers = [
+      config.sops.templates."mas-extra-config".file
+    ];
+
+    services.nginx.virtualHosts."matrix-auth.*" = {
+      forceSSL = true;
+      inherit (config.security.acme.tfCerts."li7g_com".nginxSettings) sslCertificate sslCertificateKey;
+      locations."/" = {
+        proxyPass = "http://127.0.0.1:${toString config.ports.matrix-auth}";
+      };
+    };
+
+    services.vector.promScrapes.mas = {
+      endpoint = "http://127.0.0.1:${toString config.ports.matrix-auth-internal}/metrics";
+      after = [ "matrix-authentication-service.service" ];
+    };
+  }
 ]

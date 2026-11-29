@@ -149,6 +149,12 @@ let
         code = 200;
       }
     ];
+    matrix-auth = [
+      {
+        url = "https://matrix-auth.li7g.com/.well-known/openid-configuration";
+        code = 200;
+      }
+    ];
     garage-admin = [
     ];
     frp-mtl0 = [ ];

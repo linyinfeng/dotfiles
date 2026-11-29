@@ -629,3 +629,49 @@ output "victorialogs_read_token" {
   value     = random_password.victorialogs_read_token.result
   sensitive = true
 }
+
+resource "shell_sensitive_script" "mas_encryption_key" {
+  lifecycle_commands {
+    create = <<EOT
+      set -e
+      secret=$(openssl rand -hex 32)
+      jq --null-input \
+        --arg secret "$secret" \
+        '{"secret": $secret}'
+    EOT
+    delete = <<EOT
+      # do nothing
+    EOT
+  }
+}
+output "mas_encryption_key" {
+  value     = shell_sensitive_script.mas_encryption_key.output.secret
+  sensitive = true
+}
+
+resource "random_password" "mas_synapse_secret" {
+  length  = 64
+  special = false
+}
+output "mas_synapse_secret" {
+  value     = random_password.mas_synapse_secret.result
+  sensitive = true
+}
+
+resource "tls_private_key" "mas_signing_key_rsa" {
+  algorithm = "RSA"
+  rsa_bits  = 4096
+}
+output "mas_signing_key_rsa" {
+  value     = tls_private_key.mas_signing_key_rsa.private_key_pem
+  sensitive = true
+}
+
+resource "tls_private_key" "mas_signing_key_ec" {
+  algorithm   = "ECDSA"
+  ecdsa_curve = "P256"
+}
+output "mas_signing_key_ec" {
+  value     = tls_private_key.mas_signing_key_ec.private_key_pem
+  sensitive = true
+}

@@ -48,6 +48,8 @@
       matrix = 3090;
       matrix-manhole = 3091;
       matrix-metrics = 3092;
+      matrix-auth = 3093;
+      matrix-auth-internal = 3094;
       mautrix-telegram-appservice = 3100;
       matrix-qq-appservice = 3101;
       garage-rpc = 3110;

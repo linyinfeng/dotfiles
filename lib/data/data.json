@@ -150,6 +150,10 @@
       "on": "mtl0",
       "proxy": true
     },
+    "matrix-auth": {
+      "on": "mtl0",
+      "proxy": true
+    },
     "matrix-qq": {
       "on": "nuc",
       "proxy": false
@@ -274,6 +278,7 @@
     "oidc.scopes": "openid,profile,email,offline_access,urn:zitadel:iam:org:project:id:399722493402702763:aud"
   },
   "zitadel_issuer": "https://yinfeng-fsgmya.us1.zitadel.cloud",
+  "zitadel_mas_client_id": "401766399703283526",
   "zitadel_personal_oidc_client_id": "400261146139011276",
   "zitadel_synapse_client_id": "394607060265841364",
   "hosts": {
