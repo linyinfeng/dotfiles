@@ -4,7 +4,8 @@
     forceSSL = true;
     inherit (config.security.acme.tfCerts."li7g_com".nginxSettings) sslCertificate sslCertificateKey;
     locations."/" = {
-      root = pkgs.element-web;
+      root = pkgs.linyinfeng.sable-web;
+      tryFiles = "$uri $uri.html $uri/ /404.html";
     };
   };
   services.portal = {
