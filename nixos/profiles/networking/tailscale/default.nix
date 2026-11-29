@@ -14,7 +14,7 @@ lib.mkMerge [
       inherit interfaceName;
       authKeyFile = config.sops.secrets."tailscale_tailnet_key".path;
       extraSetFlags = lib.optional exitNode "--advertise-exit-node" ++ [
-        "--accept-dns"
+        "--accept-dns=${lib.boolToString config.services.resolved.enable}"
       ];
     };
     passthru.tailscaleInterfaceName = interfaceName;

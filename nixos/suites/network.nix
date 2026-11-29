@@ -1,4 +1,4 @@
-{ ... }:
+{ lib, ... }:
 {
   world.profiles = {
     networking = {
@@ -9,7 +9,7 @@
       iproute2.enable = true;
       mesh.enable = true;
       networkd.enable = true;
-      resolved.enable = true;
+      resolved.enable = lib.mkDefault true;
       tailscale.enable = true;
       zerotier.enable = true;
     };
