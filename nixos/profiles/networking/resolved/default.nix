@@ -9,7 +9,6 @@ lib.mkMerge [
     services.resolved = {
       enable = true;
       settings.Resolve = {
-        Domains = [ "li7g.com" ];
         LLMNR = true;
         FallbackDNS = dnsServers;
         # DNSSEC = "allow-downgrade";
