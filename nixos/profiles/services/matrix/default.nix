@@ -40,6 +40,9 @@ let
             --no-traverse \
             --min-age "${toString localMediaCacheDays}d" \
             --size-only \
+            --transfers 1 \
+            --checkers 2 \
+            --tpslimit 4 \
             --delete-empty-src-dirs \
             "$src" "garage:${s3MediaBucket}/$subdir"
         fi
@@ -131,6 +134,7 @@ lib.mkMerge [
               bucket = s3MediaBucket;
               region_name = s3MediaRegion;
               endpoint_url = s3MediaEndpoint;
+              threadpool_size = 4;
               access_key_id = config.sops.placeholder."garage_matrix_media_key_id";
               secret_access_key = config.sops.placeholder."garage_matrix_media_access_key";
             };
