@@ -21,6 +21,22 @@
         enable = true;
         root = "/persist";
       };
+
+      # Garage LMDB metadata lives on the SSD @garage-meta subvolume with nodatacow.
+      # Mounted as a sibling StateDirectory because DynamicUser=true cannot idmap nested mounts.
+      services.garage.settings.metadata_dir = lib.mkForce "/var/lib/garage-meta";
+      systemd.tmpfiles.rules = [
+        "h /var/lib/private/garage-meta - - - - +C"
+      ];
+      systemd.services.garage = {
+        unitConfig.RequiresMountsFor = [
+          "/var/lib/private/garage-meta"
+        ];
+        serviceConfig.StateDirectory = lib.mkForce [
+          "garage"
+          "garage-meta"
+        ];
+      };
     }
 
     (lib.mkIf (!config.system.is-vm) {

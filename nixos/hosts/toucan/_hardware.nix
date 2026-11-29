@@ -97,6 +97,9 @@
                     inherit mountOptions;
                     swap.swapfile.size = "2G";
                   };
+                  "@garage-meta" = {
+                    mountpoint = "/var/lib/private/garage-meta";
+                  };
                 };
             };
           };
