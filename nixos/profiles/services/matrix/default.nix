@@ -12,6 +12,40 @@ let
       ${./mixin-config.json} \
       > $out/config.json
   '';
+  s3MediaBucket = "matrix-media";
+  s3MediaEndpoint = "https://s3.li7g.com";
+  s3MediaRegion = "garage";
+  localMediaCacheDays = 14;
+  pruneLocalMediaScript = pkgs.writeShellApplication {
+    name = "matrix-synapse-prune-local-media";
+    runtimeInputs = [ pkgs.rclone ];
+    text = ''
+      export RCLONE_CONFIG_GARAGE_TYPE=s3
+      export RCLONE_CONFIG_GARAGE_PROVIDER=Other
+      export RCLONE_CONFIG_GARAGE_ENV_AUTH=false
+      export RCLONE_CONFIG_GARAGE_ENDPOINT="${s3MediaEndpoint}"
+      export RCLONE_CONFIG_GARAGE_REGION="${s3MediaRegion}"
+      export RCLONE_CONFIG_GARAGE_FORCE_PATH_STYLE=false
+      export RCLONE_CONFIG_GARAGE_ACCESS_KEY_ID
+      export RCLONE_CONFIG_GARAGE_SECRET_ACCESS_KEY
+      RCLONE_CONFIG_GARAGE_ACCESS_KEY_ID="$(<"$CREDENTIALS_DIRECTORY/key-id")"
+      RCLONE_CONFIG_GARAGE_SECRET_ACCESS_KEY="$(<"$CREDENTIALS_DIRECTORY/access-key")"
+
+      media_store="${config.services.matrix-synapse.dataDir}/media_store"
+      for subdir in local_content local_thumbnails; do
+        src="$media_store/$subdir"
+        if [ -d "$src" ]; then
+          rclone move \
+            --config /dev/null \
+            --no-traverse \
+            --min-age "${toString localMediaCacheDays}d" \
+            --size-only \
+            --delete-empty-src-dirs \
+            "$src" "garage:${s3MediaBucket}/$subdir"
+        fi
+      done
+    '';
+  };
 in
 lib.mkMerge [
   # matrix-synapse
@@ -19,6 +53,9 @@ lib.mkMerge [
     services.matrix-synapse = {
       enable = true;
       withJemalloc = true;
+      plugins = [
+        pkgs.matrix-synapse-plugins.matrix-synapse-s3-storage-provider
+      ];
       settings = {
         server_name = "li7g.com";
         public_baseurl = "https://matrix.li7g.com";
@@ -84,6 +121,49 @@ lib.mkMerge [
           force_tls = true;
           smtp_pass = config.sops.placeholder."mail_password";
         };
+        media_storage_providers = [
+          {
+            module = "s3_storage_provider.S3StorageProviderBackend";
+            store_local = true;
+            store_remote = false;
+            store_synchronous = false;
+            config = {
+              bucket = s3MediaBucket;
+              region_name = s3MediaRegion;
+              endpoint_url = s3MediaEndpoint;
+              access_key_id = config.sops.placeholder."garage_matrix_media_key_id";
+              secret_access_key = config.sops.placeholder."garage_matrix_media_access_key";
+            };
+          }
+        ];
+      };
+    };
+
+    systemd.services.matrix-synapse-prune-local-media = {
+      description = "Prune locally cached Matrix Synapse local media verified in S3";
+      after = [
+        "matrix-synapse.service"
+        "network-online.target"
+        "nss-lookup.target"
+      ];
+      wants = [ "network-online.target" ];
+      serviceConfig = {
+        Type = "oneshot";
+        User = "matrix-synapse";
+        Group = "matrix-synapse";
+        ExecStart = lib.getExe pruneLocalMediaScript;
+        LoadCredential = [
+          "key-id:${config.sops.secrets."garage_matrix_media_key_id".path}"
+          "access-key:${config.sops.secrets."garage_matrix_media_access_key".path}"
+        ];
+      };
+    };
+    systemd.timers.matrix-synapse-prune-local-media = {
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnCalendar = "daily";
+        RandomizedDelaySec = "30m";
+        Persistent = true;
       };
     };
 
@@ -382,6 +462,14 @@ lib.mkMerge [
       restartUnits = [ "matrix-synapse.service" ];
     };
     sops.secrets."mail_password" = {
+      terraformOutput.enable = true;
+      restartUnits = [ "matrix-synapse.service" ];
+    };
+    sops.secrets."garage_matrix_media_key_id" = {
+      terraformOutput.enable = true;
+      restartUnits = [ "matrix-synapse.service" ];
+    };
+    sops.secrets."garage_matrix_media_access_key" = {
       terraformOutput.enable = true;
       restartUnits = [ "matrix-synapse.service" ];
     };

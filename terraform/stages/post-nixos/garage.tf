@@ -45,6 +45,26 @@ resource "garage_bucket_permission" "sicp_staging" {
   owner         = false
 }
 
+# Matrix media
+
+resource "garage_bucket" "matrix_media" {
+  global_alias    = "matrix-media"
+  website_enabled = false
+  max_size        = 100 * 1024 * 1024 * 1024 # in bytes, 100 GiB
+}
+resource "garage_key" "matrix_media" {
+  name              = "matrix-media"
+  id                = nonsensitive(local.garage_keys.matrix_media.id)
+  secret_access_key = local.garage_keys.matrix_media.secret
+}
+resource "garage_bucket_permission" "matrix_media" {
+  bucket_id     = garage_bucket.matrix_media.id
+  access_key_id = nonsensitive(garage_key.matrix_media.id)
+  read          = true
+  write         = true
+  owner         = false
+}
+
 # Per-host restic backup buckets
 
 module "host_backup" {
