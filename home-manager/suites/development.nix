@@ -9,6 +9,7 @@
       antigravity.enable = true;
       general.enable = true;
       pi.enable = true;
+      qoder-cli-cn.enable = true;
     };
     obsidian.enable = true;
     ok.enable = true;

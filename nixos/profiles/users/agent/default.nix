@@ -92,6 +92,7 @@ in
             general.enable = lib.mkDefault true;
             hermes.enable = true;
             pi.enable = lib.mkDefault true;
+            qoder-cli-cn.enable = lib.mkDefault true;
           };
           shells.enable = lib.mkDefault true;
           vscode-server.enable = lib.mkDefault true;
