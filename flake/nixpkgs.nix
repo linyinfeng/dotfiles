@@ -122,7 +122,7 @@ let
           final.stdenv.hostPlatform.system;
     };
   earlyFixes = import ../workarounds/early.nix { inherit channelsOf; };
-  lateFixes = import ../workarounds/late.nix { inherit inputs lib channelsOf; };
+  lateFixes = import ../workarounds/late.nix { inherit lib; };
 
   allOverlays = earlyFixes ++ packages ++ lateFixes;
 in

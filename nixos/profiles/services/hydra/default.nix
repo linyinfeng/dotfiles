@@ -40,14 +40,15 @@
         notificationSender = "hydra@li7g.com";
         useSubstitutes = true;
         smtpHost = "smtp.li7g.com";
-        evaluatorSettings.max_concurrent_evals = 1;
+        evaluatorSettings = {
+          max_concurrent_evals = 1;
+          # nix-eval-jobs budget: one NixOS/HM attribute alone peaks near 6 GiB
+          evaluator_workers = 1;
+          evaluator_max_memory_size = 16384;
+        };
         extraEnv = lib.mkIf config.networking.fw-proxy.enable config.networking.fw-proxy.environment;
         extraConfig = ''
           Include "${config.sops.templates."hydra-extra-config".path}"
-
-          # nix-eval-jobs budget: one NixOS/HM attribute alone peaks near 6 GiB
-          evaluator_workers = 1
-          evaluator_max_memory_size = 16384
 
           <githubstatus>
             jobs = .*

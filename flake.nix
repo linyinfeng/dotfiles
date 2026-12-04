@@ -151,12 +151,6 @@
     ace-bot.inputs.nixpkgs.follows = "nixpkgs";
     ace-bot.inputs.treefmt-nix.follows = "treefmt-nix";
 
-    cachix.url = "github:cachix/cachix/latest";
-    cachix.inputs.nixpkgs.follows = "nixpkgs";
-    cachix.inputs.devenv.follows = "blank";
-    cachix.inputs.flake-compat.follows = "flake-compat";
-    cachix.inputs.git-hooks.follows = "git-hooks-nix";
-
     commit-notifier.url = "github:linyinfeng/commit-notifier";
     commit-notifier.inputs.crane.follows = "crane";
     commit-notifier.inputs.flake-parts.follows = "flake-parts";
@@ -247,15 +241,6 @@
     rust-overlay.inputs.nixpkgs.follows = "nixpkgs";
 
     crane.url = "github:ipetkov/crane";
-
-    crate2nix.url = "github:nix-community/crate2nix";
-    crate2nix.inputs.nixpkgs.follows = "nixpkgs";
-    crate2nix.inputs.flake-parts.follows = "flake-parts";
-    crate2nix.inputs.flake-compat.follows = "flake-compat";
-    crate2nix.inputs.devshell.follows = "devshell";
-    crate2nix.inputs.nix-test-runner.follows = "blank";
-    crate2nix.inputs.cachix.follows = "cachix";
-    crate2nix.inputs.pre-commit-hooks.follows = "pre-commit-hooks-nix";
 
     gitignore-nix.url = "github:hercules-ci/gitignore.nix";
     gitignore-nix.inputs.nixpkgs.follows = "nixpkgs";

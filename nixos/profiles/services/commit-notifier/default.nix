@@ -1,7 +1,5 @@
 {
   config,
-  lib,
-  pkgs,
   ...
 }:
 {
@@ -14,15 +12,6 @@
       github = config.sops.secrets."github_token_nano".path;
     };
   };
-  # TODO drop once commit-notifier's NixOS module uses pkgs.gitMinimal
-  systemd.services.commit-notifier.path = lib.mkForce [
-    pkgs.coreutils
-    pkgs.gitMinimal
-  ];
-  systemd.services.commit-notifier-maintenance.path = lib.mkForce [
-    pkgs.coreutils
-    pkgs.gitMinimal
-  ];
   systemd.services.commit-notifier = {
     after = [ "nss-lookup.target" ];
     serviceConfig.LimitNOFILE = 65535;
