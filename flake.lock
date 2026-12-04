@@ -102,36 +102,6 @@
         "type": "github"
       }
     },
-    "cachix": {
-      "inputs": {
-        "devenv": [
-          "blank"
-        ],
-        "flake-compat": [
-          "flake-compat"
-        ],
-        "git-hooks": [
-          "git-hooks-nix"
-        ],
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1794862072,
-        "narHash": "sha256-ftyytmVYzl0oUnMTmCBNS7TTMSjqCsHNlnGbswGxYY8=",
-        "owner": "cachix",
-        "repo": "cachix",
-        "rev": "8231a10ca573fc5cbdd844d2a2802d6c7765f288",
-        "type": "github"
-      },
-      "original": {
-        "owner": "cachix",
-        "ref": "latest",
-        "repo": "cachix",
-        "type": "github"
-      }
-    },
     "commit-notifier": {
       "inputs": {
         "crane": [
@@ -214,63 +184,6 @@
       "original": {
         "owner": "ipetkov",
         "repo": "crane",
-        "type": "github"
-      }
-    },
-    "crate2nix": {
-      "inputs": {
-        "cachix": [
-          "cachix"
-        ],
-        "crate2nix_stable": "crate2nix_stable",
-        "devshell": [
-          "devshell"
-        ],
-        "flake-compat": [
-          "flake-compat"
-        ],
-        "flake-parts": [
-          "flake-parts"
-        ],
-        "nix-test-runner": [
-          "blank"
-        ],
-        "nixpkgs": [
-          "nixpkgs"
-        ],
-        "nixpkgs_stable": "nixpkgs_stable",
-        "pre-commit-hooks": [
-          "pre-commit-hooks-nix"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796345391,
-        "narHash": "sha256-9lpU2PG4owR587Coi1sRwSkErIfq1pRXC5qdxkXDQe0=",
-        "owner": "nix-community",
-        "repo": "crate2nix",
-        "rev": "3d049c9ce39544da83c336b6765330fa8abdd84e",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nix-community",
-        "repo": "crate2nix",
-        "type": "github"
-      }
-    },
-    "crate2nix_stable": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1769627083,
-        "narHash": "sha256-SUuruvw1/moNzCZosHaa60QMTL+L9huWdsCBN6XZIic=",
-        "owner": "nix-community",
-        "repo": "crate2nix",
-        "rev": "7c33e664668faecf7655fa53861d7a80c9e464a2",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nix-community",
-        "repo": "crate2nix",
-        "rev": "7c33e664668faecf7655fa53861d7a80c9e464a2",
         "type": "github"
       }
     },
@@ -1232,23 +1145,6 @@
         "type": "github"
       }
     },
-    "nixpkgs_stable": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1765186076,
-        "narHash": "sha256-hM20uyap1a0M9d344I692r+ik4gTMyj60cQWO+hAYP8=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "addf7cf5f383a3101ecfba091b98d0a1263dc9b8",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "addf7cf5f383a3101ecfba091b98d0a1263dc9b8",
-        "type": "github"
-      }
-    },
     "nizctl": {
       "inputs": {
         "flake-utils": [
@@ -1537,11 +1433,9 @@
         "angrr": "angrr",
         "blank": "blank",
         "bun2nix": "bun2nix",
-        "cachix": "cachix",
         "commit-notifier": "commit-notifier",
         "conf2nix": "conf2nix",
         "crane": "crane",
-        "crate2nix": "crate2nix",
         "deploy-rs": "deploy-rs",
         "devshell": "devshell",
         "disko": "disko",
