@@ -135,7 +135,10 @@
     {
       # email notifications
       services.hydra.extraConfig = ''
-        email_notification = 1
+        <email_notifications>
+          build = 1
+          eval = 1
+        </email_notifications>
       '';
       # only the services that actually send mail: build notifications (notify),
       # evaluation errors (evaluator) and web ui password resets (server)
@@ -187,7 +190,7 @@
       '';
       sops.secrets."hydra_webhook_github_secret" = {
         terraformOutput.enable = true;
-        restartUnits = [ "hydra.service" ];
+        restartUnits = [ "hydra-server.service" ];
       };
     }
   ];

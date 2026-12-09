@@ -8,6 +8,7 @@ let
   hydraHook = pkgs.writeShellApplication {
     name = "hydra-hook";
     runtimeInputs = with pkgs; [
+      coreutils
       jq
       systemd
       getFlakeCommit
@@ -15,7 +16,7 @@ let
     ];
     text = ''
       echo "--- begin event ---"
-      cat "$HYDRA_JSON" | jq
+      jq . "$HYDRA_JSON"
       echo "--- end event ---"
 
       if [ "$(jq '.event == "buildFinished" and .buildStatus == 0' "$HYDRA_JSON")"  != "true" ]; then
@@ -51,7 +52,7 @@ let
   channelUpdate = pkgs.writeShellApplication {
     name = "channel-update";
     runtimeInputs = with pkgs; [
-      jq
+      coreutils
       gitMinimal
       util-linux
     ];
@@ -82,8 +83,8 @@ let
         }
 
         repo-git remote set-url origin "https://-:$token@github.com/$owner/$repo.git"
-        repo-git fetch --all
-        if repo-git merge-base --is-ancestor "$commit" "$branch"; then
+        repo-git fetch --prune origin '+refs/heads/*:refs/remotes/origin/*'
+        if repo-git merge-base --is-ancestor "$commit" "refs/remotes/origin/$branch"; then
           echo "commit $commit is already in branch $branch, skip."
           exit 0
         fi
