@@ -30,7 +30,21 @@ in
 
         nix store sign "$root" --recursive --key-file "$CREDENTIALS_DIRECTORY/signing-key"
         echo "push cache to cache.li7g.com for hydra gcroot: $root"
-        nix copy --to "s3://${cacheBucketName}?endpoint=${cacheOverlay}&parallel-compression=true&compression=zstd&multipart-upload=true" "$root" --verbose
+        attempt=1
+        until nix copy \
+          --option connect-timeout 60 \
+          --option download-attempts 10 \
+          --option http-connections 10 \
+          --to "s3://${cacheBucketName}?endpoint=${cacheOverlay}&parallel-compression=true&compression=zstd&multipart-upload=true" \
+          "$root" --verbose; do
+          if [ "$attempt" -ge 3 ]; then
+            echo "nix copy failed after $attempt attempts."
+            exit 1
+          fi
+          echo "nix copy failed (attempt $attempt/3), retrying in 15s..."
+          sleep 15
+          attempt=$((attempt + 1))
+        done
       ) 200>/var/lib/cache-li7g-com/lock
     '';
     scriptArgs = "%I";
