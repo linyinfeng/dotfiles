@@ -1,5 +1,12 @@
 name: "Terraform grafana"
 on:
+  push:
+    branches:
+      - "main"
+    paths:
+      - "terraform/grafana/**"
+      - "terraform/stages/grafana/**"
+      - ".github/workflows/terraform-grafana.yml"
   workflow_dispatch:
 
 concurrency:
