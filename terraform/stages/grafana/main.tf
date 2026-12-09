@@ -14,6 +14,31 @@ resource "grafana_cloud_plugin_installation" "victorialogs" {
   slug       = "victoriametrics-logs-datasource"
 }
 
+resource "grafana_sso_settings" "zitadel" {
+  provider_name = "generic_oauth"
+
+  oauth2_settings {
+    name                  = "Zitadel"
+    enabled               = true
+    allow_sign_up         = false
+    auto_login            = false
+    client_id             = local.zitadel_grafana_client_id
+    client_secret         = local.zitadel_grafana_client_secret
+    auth_url              = "${local.zitadel_issuer}/oauth/v2/authorize"
+    token_url             = "${local.zitadel_issuer}/oauth/v2/token"
+    api_url               = "${local.zitadel_issuer}/oidc/v1/userinfo"
+    scopes                = "openid profile email offline_access urn:zitadel:iam:org:project:roles"
+    use_pkce              = true
+    use_refresh_token     = true
+    auth_style            = "InHeader"
+    email_attribute_path  = "email"
+    login_attribute_path  = "preferred_username"
+    name_attribute_path   = "name"
+    role_attribute_path   = "\"urn:zitadel:iam:org:project:roles\".admin && 'Admin'"
+    role_attribute_strict = true
+  }
+}
+
 resource "grafana_data_source" "victoriametrics" {
   type = "prometheus"
   name = "VictoriaMetrics"
