@@ -20,7 +20,7 @@ let
           proxy_ssl_server_name on;
           proxy_ssl_name nuc.li7g.com;
           proxy_ssl_verify on;
-          proxy_ssl_verify_depth 2;
+          proxy_ssl_verify_depth 3;
           proxy_ssl_trusted_certificate ${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt;
         ''
         + extraConfig;
@@ -45,12 +45,22 @@ in
   };
 
   config.services.nginx = {
-    appendHttpConfig = ''
-      resolver 127.0.0.53 valid=300s;
-    '';
     # Names must resolve at runtime: resolving them in the config test races
-    # systemd-resolved at boot (test fails -> start-limit-hit, never self-heals).
+    # the local DNS resolver at boot (test fails -> start-limit-hit, never self-heals).
     # `resolve` needs a shared-memory `zone`; `resolver` is http/server/location-only.
+    resolver = {
+      addresses =
+        if config.services.resolved.enable then
+          [ "127.0.0.53" ]
+        else if config.services.unbound.enable then
+          [
+            "127.0.0.1"
+            "[::1]"
+          ]
+        else
+          map (addr: if lib.hasInfix ":" addr then "[${addr}]" else addr) config.networking.nameservers;
+      valid = "300s";
+    };
     upstreams."nuc".extraConfig = ''
       zone nuc 64k;
       server nuc.ts.li7g.com:${toString config.ports.https} resolve;
