@@ -27,11 +27,19 @@ Managed by Terraform in [main.tf](../../stages/grafana/main.tf).
   - Adaptations: pin datasource to `victoriametrics`; drop `description`,
     datasource variable, and upstream hardcoded `10.83.2.3:3903` exclusion
     override.
+- **`synapse.json`** (`v1.165.0`)
+  - Upstream: [element-hq/synapse][synapse-upstream]
+  - Adaptations: drop `__inputs`, `description`, and datasource variable; pin
+    datasource to `victoriametrics`.
 - **`minecraft.json`** (Grafana.com [14755][mc-gnet])
   - Currently commented out in `main.tf`.
 - **`system.json`**, **`http-response.json`**
   - Custom dashboards querying self-hosted `victoriametrics` (`instance` label
     and `blackbox_exporter` probes).
+- **TODO: Matrix Authentication Service (MAS)**
+  - Upstream does not yet provide an official Grafana dashboard (currently a
+    draft in [matrix-authentication-service#4306][mas-dashboard-pr]). Add it
+    once merged upstream.
 
 [vm-upstream]: https://github.com/VictoriaMetrics/VictoriaMetrics/blob/master/dashboards/victoriametrics.json
 [vm-gnet]: https://grafana.com/grafana/dashboards/10229
@@ -40,6 +48,8 @@ Managed by Terraform in [main.tf](../../stages/grafana/main.tf).
 [vmauth-upstream]: https://github.com/VictoriaMetrics/VictoriaMetrics/blob/master/dashboards/vmauth.json
 [vmauth-gnet]: https://grafana.com/grafana/dashboards/14191
 [garage-upstream]: https://git.deuxfleurs.fr/Deuxfleurs/garage/src/branch/main-v2/script/telemetry/grafana-garage-dashboard-prometheus.json
+[synapse-upstream]: https://github.com/element-hq/synapse/blob/develop/contrib/grafana/synapse.json
+[mas-dashboard-pr]: https://github.com/element-hq/matrix-authentication-service/pull/4306
 [mc-gnet]: https://grafana.com/grafana/dashboards/14755
 
 ## Upgrading VictoriaMetrics / VictoriaLogs / vmauth Dashboards
@@ -110,6 +120,26 @@ jq '
          then "victoriametrics" else . end)
   | .templating.list |= map(select(.type != "datasource"))
   | (.panels[] | select(.id == 6)).fieldConfig.overrides = []
+' "$OUT" > "$OUT.tmp" && mv "$OUT.tmp" "$OUT"
+
+nix fmt
+```
+
+## Upgrading Synapse Dashboard
+
+Set `SYNAPSE_VER` to the deployed version and run from the repo root:
+
+```bash
+SYNAPSE_VER="v1.165.0"
+SYNAPSE_URL="https://raw.githubusercontent.com/element-hq/synapse/$SYNAPSE_VER"
+OUT="terraform/grafana/dashboards/synapse.json"
+
+curl -fsSL "$SYNAPSE_URL/contrib/grafana/synapse.json" -o "$OUT"
+jq '
+  del(.__inputs, .description)
+  | walk(if type == "string" and . == "${DS_PROMETHEUS}"
+         then "victoriametrics" else . end)
+  | .templating.list |= map(select(.type != "datasource"))
 ' "$OUT" > "$OUT.tmp" && mv "$OUT.tmp" "$OUT"
 
 nix fmt

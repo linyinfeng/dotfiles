@@ -94,6 +94,14 @@ resource "grafana_dashboard" "garage" {
   folder      = grafana_folder.services.uid
   depends_on  = [grafana_data_source.victoriametrics]
 }
+resource "grafana_dashboard" "synapse" {
+  config_json = file("${path.module}/../../grafana/dashboards/synapse.json")
+  folder      = grafana_folder.services.uid
+  depends_on  = [grafana_data_source.victoriametrics]
+}
+# TODO: Add a Matrix Authentication Service (MAS) dashboard once upstream ships
+# an official Grafana dashboard (currently draft in
+# https://github.com/element-hq/matrix-authentication-service/pull/4306).
 resource "grafana_dashboard" "services_vm_stack" {
   for_each = local.vm_stack_dashboards
   folder   = grafana_folder.services.uid
