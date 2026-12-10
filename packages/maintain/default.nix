@@ -35,6 +35,7 @@
   p7zip,
   virtio-win,
   wimlib,
+  zitadel-preuserinfo-worker,
 }:
 let
   microsoftSecureBoot = "${linyinfeng.sources.secureboot_objects.src}/PreSignedObjects";
@@ -49,6 +50,7 @@ let
       "root_ca_outputs_path" = "\${SECRETS_DIR}/terraform/outputs/root-ca.yaml";
       "terraform_input_path" = "\${SECRETS_DIR}/terraform-inputs.yaml";
       "predefined_secrets_path" = "\${SECRETS_DIR}/predefined.yaml";
+      "zitadel_preuserinfo_worker_path" = "${zitadel-preuserinfo-worker}/index.js";
     };
     post-nixos = {
       "terraform_input_path" = "\${SECRETS_DIR}/terraform-inputs.yaml";

@@ -57,6 +57,24 @@
                 "*.tf"
               ];
             };
+            oxlint = {
+              command = lib.getExe pkgs.oxlint;
+              options = [
+                "--fix"
+                "--deny-warnings"
+              ];
+              includes = [
+                "*.js"
+                "*.mjs"
+                "*.cjs"
+                "*.ts"
+                "*.mts"
+                "*.cts"
+                "*.jsx"
+                "*.tsx"
+              ];
+              priority = -1;
+            };
           };
         };
         devshells.default.commands = [
