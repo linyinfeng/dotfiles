@@ -134,7 +134,7 @@ let
       };
       # Reveal only windows that are already fully visible.
       focus = {
-        follows_mouse = true;
+        follows_mouse = "sloppy";
         follows_mouse_max_scroll = 0.0;
       };
       # Move the pointer along with keyboard-driven focus.
