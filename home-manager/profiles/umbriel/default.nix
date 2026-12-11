@@ -241,6 +241,16 @@ let
         opacity = 0.9;
       }
       {
+        match = {
+          app_id = "^dev\\.zellij\\.Zellij$";
+          title = "^Zellij$";
+          # `--sessions` and `--inbox` panels share app_id with regular session
+          # windows, but open with literal title "Zellij" instead of
+          # "zellij: <session>".
+        };
+        default_floating = true;
+      }
+      {
         match.app_id = "^Waydroid$";
         default_maximize_to_edges = true;
         default_scrolling_extent = 1.0;
