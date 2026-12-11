@@ -178,6 +178,11 @@ let
       };
     };
 
+    animation = {
+      windows_in.style = "fade";
+      windows_out.style = "fade";
+    };
+
     # https://docs.noctalia.dev/noctalia/compositor-settings/umbriel/
     layer_rule = [
       {
