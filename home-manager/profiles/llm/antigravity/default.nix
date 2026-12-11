@@ -88,6 +88,11 @@ in
         allowNonWorkspaceAccess = true;
         enableTerminalSandbox = true;
         queuedMessages = "send-immediately";
+        usageIndicators = [
+          "context"
+          "quota"
+          "reset"
+        ];
       };
 
       ".gemini/antigravity-cli/keybindings.json".value = {
