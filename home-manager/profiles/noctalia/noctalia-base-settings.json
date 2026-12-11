@@ -458,8 +458,8 @@
         "cy": 1321.0,
         "enabled": true,
         "output": "DP-1",
-        "placement_height": 0.0,
-        "placement_width": 0.0,
+        "placement_height": 1440.0,
+        "placement_width": 2560.0,
         "rotation": 0.0,
         "settings": {
           "background_color": "surface_container",
@@ -473,6 +473,8 @@
           "show_keyboard_layout": true,
           "show_login_button": true,
           "show_media": true,
+          "show_media_controls": true,
+          "show_password_reveal": true,
           "show_session_buttons": true,
           "show_unlock_hint": true,
           "show_weather": true
@@ -496,6 +498,8 @@
           "show_keyboard_layout": true,
           "show_login_button": true,
           "show_media": true,
+          "show_media_controls": true,
+          "show_password_reveal": true,
           "show_session_buttons": true,
           "show_unlock_hint": true,
           "show_weather": true
@@ -524,6 +528,8 @@
           "show_keyboard_layout": true,
           "show_login_button": true,
           "show_media": true,
+          "show_media_controls": true,
+          "show_password_reveal": true,
           "show_session_buttons": true,
           "show_unlock_hint": true,
           "show_weather": true
@@ -547,6 +553,8 @@
           "show_keyboard_layout": true,
           "show_login_button": true,
           "show_media": true,
+          "show_media_controls": true,
+          "show_password_reveal": true,
           "show_session_buttons": true,
           "show_unlock_hint": true,
           "show_weather": true
@@ -884,7 +892,10 @@
       "builtin_ids": ["umbriel"],
       "community_ids": [],
       "enable_builtin_templates": true,
-      "enable_community_templates": true
+      "enable_community_templates": true,
+      "user": {
+        "kitty": {}
+      }
     },
     "wallpaper_scheme": "m3-content"
   },
@@ -995,6 +1006,7 @@
     },
     "taskbar": {
       "group_by_workspace": true,
+      "group_single_icon_per_app": true,
       "hide_empty_workspaces": true,
       "only_active_workspace": false,
       "type": "taskbar"
