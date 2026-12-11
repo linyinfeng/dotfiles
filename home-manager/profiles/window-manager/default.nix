@@ -190,7 +190,28 @@ let
     (mkBind "Mod+Shift+Slash" { action = "cheatsheet-toggle"; })
 
     # applications, session and system
-    (mkBind "Mod+Return" { spawn = [ "alacritty" ]; })
+    (mkBind "Mod+Return" {
+      spawn = [
+        "zellij"
+        "terminal"
+      ];
+    })
+    (mkBind "Mod+Shift+Return" {
+      spawn = [
+        "zellij"
+        "terminal"
+        "--sessions"
+      ];
+      title = "Toggle Zellij sessions panel";
+    })
+    (mkBind "Mod+Ctrl+Return" {
+      spawn = [
+        "zellij"
+        "terminal"
+        "--inbox"
+      ];
+      title = "Toggle Zellij inbox panel";
+    })
     (mkBind "Mod+X" { spawn = [ "hexecute" ]; })
     (mkBind "Mod+D" {
       spawn = noctaliaMsg [
