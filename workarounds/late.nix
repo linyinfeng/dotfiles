@@ -47,5 +47,13 @@
           --add-flags --password-store=gnome-libsecret
       '';
     };
+    # TODO drop once zellij terminal follows OS light/dark appearance upstream
+    # wait for https://github.com/zellij-org/zellij/issues/6004
+    # and https://github.com/zellij-org/zellij/pull/5921
+    zellij-unwrapped = prev.zellij-unwrapped.overrideAttrs (old: {
+      patches = (old.patches or [ ]) ++ [
+        ../patches/zellij-terminal-follow-system-theme.patch
+      ];
+    });
   })
 ]

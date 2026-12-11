@@ -1,0 +1,478 @@
+diff --git i/zellij-terminal/src/app/desktop/appearance.rs w/zellij-terminal/src/app/desktop/appearance.rs
+new file mode 100644
+index 0000000..1bad1d6
+--- /dev/null
++++ w/zellij-terminal/src/app/desktop/appearance.rs
+@@ -0,0 +1,224 @@
++//! The light/dark preference of a Linux desktop, as the XDG desktop portal
++//! publishes it. winit reports no system theme on X11 or Wayland, so the
++//! portal's `org.freedesktop.appearance` `color-scheme` setting is read
++//! directly: once at startup, and again whenever the desktop signals a change.
++
++use std::sync::atomic::{AtomicU8, Ordering};
++use std::sync::Arc;
++use std::time::Duration;
++
++use anyhow::Result;
++use zellij_utils::data::HostTerminalThemeMode;
++
++use super::dbus::{match_rule, Bus, Handler, Kind, Message, Value};
++
++const SERVICE: &str = "org.freedesktop.portal.Desktop";
++const PATH: &str = "/org/freedesktop/portal/desktop";
++const SETTINGS: &str = "org.freedesktop.portal.Settings";
++const NAMESPACE: &str = "org.freedesktop.appearance";
++const KEY: &str = "color-scheme";
++const CALL_TIMEOUT: Duration = Duration::from_millis(1500);
++
++/// The preference last read, as the portal numbers it: 1 dark, 2 light,
++/// anything else none. Windows opened after a change read it from here.
++static CURRENT: AtomicU8 = AtomicU8::new(0);
++
++pub fn current() -> Option<HostTerminalThemeMode> {
++    mode_of(CURRENT.load(Ordering::Relaxed) as u32)
++}
++
++/// The portal's number for a preference. 0 means the user has none, and
++/// values beyond 2 are ones this does not know; both leave the theme to the
++/// session's own default.
++fn mode_of(value: u32) -> Option<HostTerminalThemeMode> {
++    match value {
++        1 => Some(HostTerminalThemeMode::Dark),
++        2 => Some(HostTerminalThemeMode::Light),
++        _ => None,
++    }
++}
++
++type Post = Arc<dyn Fn(Option<HostTerminalThemeMode>) + Send + Sync>;
++
++fn publish(value: u32, post: &Post) {
++    CURRENT.store(value.min(u8::MAX as u32) as u8, Ordering::Relaxed);
++    post(mode_of(value));
++}
++
++/// The new preference a `SettingChanged` signal carries, if it is about the
++/// colour scheme.
++fn changed(message: &Message) -> Option<u32> {
++    if message.kind != Kind::Signal || !message.is(SETTINGS, "SettingChanged") {
++        return None;
++    }
++    let namespace = message.body.first().and_then(Value::as_str)?;
++    let key = message.body.get(1).and_then(Value::as_str)?;
++    if namespace != NAMESPACE || key != KEY {
++        return None;
++    }
++    message.body.get(2).and_then(Value::as_u32)
++}
++
++/// Reads the preference, asking with `ReadOne` and, for a portal too old to
++/// know it, with `Read`. Either answer is a variant, the older one a variant
++/// within a variant, which `Value::as_u32` sees through.
++fn read(bus: &Bus) -> Option<u32> {
++    ["ReadOne", "Read"].into_iter().find_map(|method| {
++        let call = Message::call(
++            SERVICE,
++            PATH,
++            SETTINGS,
++            method,
++            vec![Value::str(NAMESPACE), Value::str(KEY)],
++        );
++        bus.call(call, CALL_TIMEOUT)
++            .ok()
++            .and_then(|reply| reply.body.first().and_then(Value::as_u32))
++    })
++}
++
++/// Follows the desktop's preference on a background thread, calling `post`
++/// with it at startup and with each change. A desktop with no portal is
++/// left alone: `post` is never called.
++pub fn watch(post: impl Fn(Option<HostTerminalThemeMode>) + Send + Sync + 'static) {
++    let post: Post = Arc::new(post);
++    let spawned = std::thread::Builder::new()
++        .name("system_appearance".to_owned())
++        .spawn(move || {
++            if let Err(e) = follow(Bus::session, post) {
++                report!("the system appearance is not followed: {}", e);
++            }
++        });
++    if let Err(e) = spawned {
++        report!("the system appearance is not followed: {}", e);
++    }
++}
++
++fn follow(
++    connect: impl FnOnce(Box<dyn FnOnce(Bus) -> Handler>) -> Result<Bus>,
++    post: Post,
++) -> Result<Bus> {
++    let on_signal = post.clone();
++    let bus = connect(Box::new(move |_bus| {
++        Box::new(move |message: Message| {
++            if let Some(value) = changed(&message) {
++                publish(value, &on_signal);
++            }
++        })
++    }))?;
++    bus.add_match(&match_rule(SETTINGS, Some("SettingChanged")))?;
++    if let Some(value) = read(&bus) {
++        publish(value, &post);
++    }
++    Ok(bus)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::app::desktop::dbus::fake::FakeBus;
++    use std::os::unix::net::UnixStream;
++    use std::sync::Mutex;
++    use std::time::Instant;
++
++    fn setting(namespace: &str, key: &str, value: u32) -> Message {
++        Message::signal(
++            PATH,
++            SETTINGS,
++            "SettingChanged",
++            vec![
++                Value::str(namespace),
++                Value::str(key),
++                Value::variant(Value::U32(value)),
++            ],
++        )
++    }
++
++    #[test]
++    fn the_portal_numbers_map_to_modes_and_no_preference_to_none() {
++        assert_eq!(mode_of(1), Some(HostTerminalThemeMode::Dark));
++        assert_eq!(mode_of(2), Some(HostTerminalThemeMode::Light));
++        assert_eq!(mode_of(0), None);
++        assert_eq!(mode_of(3), None);
++    }
++
++    #[test]
++    fn only_a_change_to_the_colour_scheme_is_taken_up() {
++        assert_eq!(changed(&setting(NAMESPACE, KEY, 2)), Some(2));
++        assert_eq!(changed(&setting(NAMESPACE, "accent-color", 2)), None);
++        assert_eq!(
++            changed(&setting("org.gnome.desktop.interface", KEY, 2)),
++            None
++        );
++        let other_signal = Message::signal(PATH, SETTINGS, "Other", vec![]);
++        assert_eq!(changed(&other_signal), None);
++    }
++
++    fn posted() -> (Post, Arc<Mutex<Vec<Option<HostTerminalThemeMode>>>>) {
++        let seen = Arc::new(Mutex::new(vec![]));
++        let record = seen.clone();
++        let post: Post = Arc::new(move |mode| record.lock().unwrap().push(mode));
++        (post, seen)
++    }
++
++    fn wait_for(seen: &Mutex<Vec<Option<HostTerminalThemeMode>>>, count: usize) {
++        let deadline = Instant::now() + Duration::from_secs(2);
++        while seen.lock().unwrap().len() < count && Instant::now() < deadline {
++            std::thread::sleep(Duration::from_millis(5));
++        }
++    }
++
++    #[test]
++    fn the_startup_preference_and_each_later_change_are_posted() {
++        let (ours, theirs) = UnixStream::pair().unwrap();
++        let portal = FakeBus::serve(theirs, |call, _| {
++            call.is(SETTINGS, "ReadOne")
++                .then(|| vec![Value::variant(Value::U32(1))])
++        });
++        let (post, seen) = posted();
++        let _bus = follow(move |make| Bus::over(ours, make), post).unwrap();
++        wait_for(&seen, 1);
++        portal.signal(setting(NAMESPACE, KEY, 2));
++        portal.signal(setting(NAMESPACE, "contrast", 1));
++        portal.signal(setting(NAMESPACE, KEY, 0));
++        wait_for(&seen, 3);
++        assert_eq!(
++            *seen.lock().unwrap(),
++            vec![
++                Some(HostTerminalThemeMode::Dark),
++                Some(HostTerminalThemeMode::Light),
++                None
++            ]
++        );
++        let rules = portal.calls();
++        assert!(rules
++            .iter()
++            .any(|call| call.is("org.freedesktop.DBus", "AddMatch")));
++    }
++
++    #[test]
++    fn a_portal_that_only_knows_the_older_read_is_asked_with_it() {
++        let (ours, theirs) = UnixStream::pair().unwrap();
++        let _portal = FakeBus::serve(theirs, |call, _| {
++            call.is(SETTINGS, "Read")
++                .then(|| vec![Value::variant(Value::variant(Value::U32(2)))])
++        });
++        let (post, seen) = posted();
++        let _bus = follow(move |make| Bus::over(ours, make), post).unwrap();
++        wait_for(&seen, 1);
++        assert_eq!(
++            *seen.lock().unwrap(),
++            vec![Some(HostTerminalThemeMode::Light)]
++        );
++    }
++
++    #[test]
++    fn a_desktop_with_no_portal_posts_nothing() {
++        let (ours, theirs) = UnixStream::pair().unwrap();
++        let _portal = FakeBus::serve(theirs, |_, _| None);
++        let (post, seen) = posted();
++        let _bus = follow(move |make| Bus::over(ours, make), post).unwrap();
++        std::thread::sleep(Duration::from_millis(50));
++        assert!(seen.lock().unwrap().is_empty());
++    }
++}
+diff --git i/zellij-terminal/src/app/desktop/mod.rs w/zellij-terminal/src/app/desktop/mod.rs
+index 46ce6ee..4e67a4a 100644
+--- i/zellij-terminal/src/app/desktop/mod.rs
++++ w/zellij-terminal/src/app/desktop/mod.rs
+@@ -1,3 +1,5 @@
++#[cfg(target_os = "linux")]
++pub mod appearance;
+ pub mod bundle;
+ #[cfg(target_os = "linux")]
+ pub mod dbus;
+diff --git i/zellij-terminal/src/window.rs w/zellij-terminal/src/window.rs
+index 879f7c8..7e64924 100644
+--- i/zellij-terminal/src/window.rs
++++ w/zellij-terminal/src/window.rs
+@@ -81,6 +81,9 @@ pub(crate) fn application_id() -> &'static str {
+ pub(crate) enum Wake {
+     Window(u64, WindowWake),
+     App(crate::app::AppEvent),
++    /// The system's light/dark preference, where it is read apart from the
++    /// window (on Linux, from the desktop portal).
++    Appearance(Option<HostTerminalThemeMode>),
+ }
+ 
+ pub(crate) enum WindowWake {
+@@ -225,6 +228,9 @@ pub(crate) struct App {
+     options: Options,
+     settings: Settings,
+     theme_mode: Option<HostTerminalThemeMode>,
++    /// The appearance the operating system reports for this window, if it
++    /// reports one.
++    os_theme: Option<HostTerminalThemeMode>,
+     scale: f64,
+     zoom: f64,
+     sender: Option<SharedSender>,
+@@ -421,6 +427,7 @@ impl App {
+                 self.schedule_draw();
+                 self.resized(size.width, size.height);
+             },
++            WindowEvent::ThemeChanged(theme) => self.window_theme_changed(theme),
+             WindowEvent::Moved(_) => self.follow_display_occasionally(),
+             WindowEvent::ScaleFactorChanged {
+                 scale_factor,
+diff --git i/zellij-terminal/src/window/desktop/events.rs w/zellij-terminal/src/window/desktop/events.rs
+index 2487206..5c64ce3 100644
+--- i/zellij-terminal/src/window/desktop/events.rs
++++ w/zellij-terminal/src/window/desktop/events.rs
+@@ -64,6 +64,14 @@ impl ApplicationHandler<Wake> for Desktop {
+                 }
+             },
+             Wake::App(event) => self.app_event(event_loop, event),
++            Wake::Appearance(mode) => {
++                for app in self.windows.values_mut() {
++                    app.os_theme_changed(mode);
++                }
++                if let Some(panel) = self.panel.as_mut() {
++                    panel.app.os_theme_changed(mode);
++                }
++            },
+         }
+     }
+ 
+diff --git i/zellij-terminal/src/window/run.rs w/zellij-terminal/src/window/run.rs
+index 173fd01..2966330 100644
+--- i/zellij-terminal/src/window/run.rs
++++ w/zellij-terminal/src/window/run.rs
+@@ -297,6 +297,7 @@ impl Rendering {
+             options: self.options,
+             settings,
+             theme_mode: None,
++            os_theme: None,
+             scale: 1.0,
+             zoom: 1.0,
+             sender,
+@@ -368,11 +369,17 @@ pub(crate) struct Windowing {
+ 
+ impl Windowing {
+     pub(crate) fn bring_up() -> Result<Self> {
+-        Ok(Self {
+-            event_loop: EventLoop::<Wake>::with_user_event()
+-                .build()
+-                .context("failed to create a windowing event loop")?,
+-        })
++        let event_loop = EventLoop::<Wake>::with_user_event()
++            .build()
++            .context("failed to create a windowing event loop")?;
++        #[cfg(target_os = "linux")]
++        {
++            let proxy = event_loop.create_proxy();
++            crate::app::desktop::appearance::watch(move |mode| {
++                let _ = proxy.send_event(Wake::Appearance(mode));
++            });
++        }
++        Ok(Self { event_loop })
+     }
+ 
+     pub(crate) fn proxy(&self) -> EventLoopProxy<Wake> {
+diff --git i/zellij-terminal/src/window/terminal_app/session.rs w/zellij-terminal/src/window/terminal_app/session.rs
+index acf820a..0f51a49 100644
+--- i/zellij-terminal/src/window/terminal_app/session.rs
++++ w/zellij-terminal/src/window/terminal_app/session.rs
+@@ -11,7 +11,7 @@ use crate::window::Switched;
+ use anyhow::{anyhow, Result};
+ use std::time::Instant;
+ use winit::window::UserAttentionType;
+-use zellij_utils::data::ConnectToSession;
++use zellij_utils::data::{ConnectToSession, HostTerminalThemeMode};
+ use zellij_utils::ipc::ClientToServerMsg;
+ 
+ impl App {
+@@ -76,6 +76,41 @@ impl App {
+         }
+     }
+ 
++    /// Reads the appearance the system reports for the window, and tells the
++    /// session when there is one.
++    pub(in crate::window) fn observe_os_theme(&mut self) {
++        let theme = self
++            .surfaces
++            .as_ref()
++            .and_then(|surfaces| surfaces.window.theme())
++            .map(host_theme_mode);
++        self.os_theme_changed(theme.or_else(read_apart_from_the_window));
++    }
++
++    pub(in crate::window) fn window_theme_changed(&mut self, theme: winit::window::Theme) {
++        self.os_theme_changed(Some(host_theme_mode(theme)));
++    }
++
++    pub(in crate::window) fn os_theme_changed(&mut self, mode: Option<HostTerminalThemeMode>) {
++        if mode == self.os_theme {
++            return;
++        }
++        self.os_theme = mode;
++        self.report_os_theme();
++    }
++
++    /// Tells the session the system appearance, so that `theme_dark` and
++    /// `theme_light` follow it. A system that reports none leaves the
++    /// session's own default in place.
++    pub(in crate::window) fn report_os_theme(&self) {
++        let Some(mode) = self.os_theme else {
++            return;
++        };
++        if let Err(e) = self.tell(ClientToServerMsg::HostTerminalThemeChanged { mode }) {
++            report!("failed to report the system appearance: {}", e);
++        }
++    }
++
+     pub(in crate::window) fn detach(&self) -> Result<()> {
+         match &self.sender {
+             Some(sender) => request_detach(sender, self.role),
+@@ -197,6 +232,7 @@ impl App {
+                 if !self.focused {
+                     self.report_focus();
+                 }
++                self.report_os_theme();
+                 Followed::Kept
+             },
+             Err(e) => {
+@@ -283,3 +319,22 @@ impl App {
+         self.failure = Some(failure);
+     }
+ }
++
++/// The preference of a system that winit cannot ask: on Linux, what the
++/// desktop portal last said.
++#[cfg(target_os = "linux")]
++fn read_apart_from_the_window() -> Option<HostTerminalThemeMode> {
++    crate::app::desktop::appearance::current()
++}
++
++#[cfg(not(target_os = "linux"))]
++fn read_apart_from_the_window() -> Option<HostTerminalThemeMode> {
++    None
++}
++
++pub(in crate::window) fn host_theme_mode(theme: winit::window::Theme) -> HostTerminalThemeMode {
++    match theme {
++        winit::window::Theme::Light => HostTerminalThemeMode::Light,
++        winit::window::Theme::Dark => HostTerminalThemeMode::Dark,
++    }
++}
+diff --git i/zellij-terminal/src/window/terminal_app/surface.rs w/zellij-terminal/src/window/terminal_app/surface.rs
+index 1993cb5..2509a5c 100644
+--- i/zellij-terminal/src/window/terminal_app/surface.rs
++++ w/zellij-terminal/src/window/terminal_app/surface.rs
+@@ -59,6 +59,7 @@ impl App {
+         self.placement.windowed_cells = (self.placement.startup.cols, self.placement.startup.rows);
+         self.placement.windowed_known = self.placement.startup.mode == StartupMode::Windowed;
+         self.follow_display();
++        self.observe_os_theme();
+         self.schedule_draw();
+         self.rescale(scale);
+         self.resized(size.width, size.height);
+diff --git i/zellij-terminal/src/window/tests.rs w/zellij-terminal/src/window/tests.rs
+index 9b81a91..73064ef 100644
+--- i/zellij-terminal/src/window/tests.rs
++++ w/zellij-terminal/src/window/tests.rs
+@@ -885,6 +885,49 @@ fn a_focus_change_turns_the_cursor_hollow_and_redraws_its_row() {
+     assert_eq!(reported, vec![false, true, false]);
+ }
+ 
++fn reported_theme_modes(harness: Harness) -> Vec<HostTerminalThemeMode> {
++    harness
++        .sent()
++        .into_iter()
++        .filter_map(|msg| match msg {
++            ClientToServerMsg::HostTerminalThemeChanged { mode } => Some(mode),
++            _ => None,
++        })
++        .collect()
++}
++
++#[test]
++fn a_system_appearance_change_is_reported_to_the_session_once_per_change() {
++    use winit::window::Theme;
++    let mut harness = Harness::new(2, true, "");
++    harness.app.window_theme_changed(Theme::Light);
++    harness.app.window_theme_changed(Theme::Light);
++    harness.app.window_theme_changed(Theme::Dark);
++    assert_eq!(
++        reported_theme_modes(harness),
++        vec![HostTerminalThemeMode::Light, HostTerminalThemeMode::Dark]
++    );
++}
++
++#[test]
++fn a_system_with_no_appearance_to_report_tells_the_session_nothing() {
++    let mut harness = Harness::new(0, true, "");
++    harness.app.os_theme_changed(None);
++    harness.app.report_os_theme();
++    assert!(reported_theme_modes(harness).is_empty());
++}
++
++#[test]
++fn the_system_appearance_is_declared_again_to_a_session_followed_later() {
++    let mut harness = Harness::new(1, true, "");
++    harness.app.os_theme = Some(HostTerminalThemeMode::Light);
++    harness.app.report_os_theme();
++    assert_eq!(
++        reported_theme_modes(harness),
++        vec![HostTerminalThemeMode::Light]
++    );
++}
++
+ #[test]
+ fn a_close_request_with_no_session_left_closes_the_window_itself() {
+     let mut harness = Harness::new(0, true, "");
