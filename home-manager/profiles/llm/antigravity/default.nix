@@ -81,12 +81,16 @@ in
     # merge declared preferences instead of linking read-only store files.
     home.merge = {
       ".gemini/antigravity-cli/settings.json".value = {
-        colorScheme = "terminal";
+        colorScheme = "adaptive";
+        lightColorScheme = "solarized light";
+        darkColorScheme = "solarized dark";
         altScreenMode = "default";
         agentMode = "accept-edits";
         toolPermission = "always-proceed";
         allowNonWorkspaceAccess = true;
-        enableTerminalSandbox = true;
+        notifications = true;
+        verbosity = "medium";
+        pickerGrouping = "grouped";
         queuedMessages = "send-immediately";
         usageIndicators = [
           "context"
@@ -107,7 +111,6 @@ in
         userSettings = {
           themeMode = "THEME_MODE_INHERIT";
           permissionPreset = "AGENT_PERMISSION_PRESET_TURBO";
-          enableTerminalSandbox = true;
           autoExecutionPolicy = "CASCADE_COMMANDS_AUTO_EXECUTION_EAGER";
           nonWorkspaceFileAccessPolicy = "AGENT_SETTING_POLICY_ALLOW";
           queuedMessageDeliveryStrategy = "MESSAGE_DELIVERY_STRATEGY_NEXT_INVOCATION";
