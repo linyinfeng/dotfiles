@@ -192,6 +192,13 @@ in
               opacity 0.9
             }
             window-rule {
+              match app-id="^dev\\.zellij\\.Zellij$" title="^Zellij$"
+              // `--sessions` and `--inbox` panels share app-id with regular
+              // session windows, but open with literal title "Zellij" instead
+              // of "zellij: <session>".
+              open-floating true
+            }
+            window-rule {
               match app-id="^org.wezfurlong.wezterm$"
               default-column-width { }
             }
