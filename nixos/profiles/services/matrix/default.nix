@@ -108,7 +108,7 @@ lib.mkMerge [
         # trust the default key server matrix.org
         suppress_key_server_warning = true;
 
-        enable_search = true;
+        enable_search = false;
         dynamic_thumbnails = true;
         allow_public_rooms_over_federation = true;
 
