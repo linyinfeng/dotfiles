@@ -87,6 +87,21 @@ lib.mkMerge [
           args = {
             # local database
             database = "matrix-synapse";
+            cp_min = 5;
+            cp_max = 15;
+          };
+        };
+
+        presence.enabled = false;
+        event_cache_size = "40K";
+        caches = {
+          per_cache_factors = {
+            get_current_hosts_in_room = 2.0;
+            get_destination_retry_timings = 2.0;
+            get_references_for_event = 2.0;
+            get_applicable_edit = 2.0;
+            get_thread_summary = 2.0;
+            get_thread_participated = 2.0;
           };
         };
 
@@ -114,7 +129,7 @@ lib.mkMerge [
             x_forwarded = true;
             resources = [
               {
-                compress = true;
+                compress = false;
                 names = [
                   "client"
                   "federation"
@@ -149,7 +164,7 @@ lib.mkMerge [
         };
         matrix_authentication_service = {
           enabled = true;
-          endpoint = "https://matrix-auth.li7g.com/";
+          endpoint = "http://127.0.0.1:${toString config.ports.matrix-auth}/";
           secret = config.sops.placeholder."mas_synapse_secret";
         };
         media_storage_providers = [
@@ -203,6 +218,8 @@ lib.mkMerge [
       after = [ "postgresql.service" ];
       restartTriggers = [ config.sops.templates."synapse-extra-config".file ];
     };
+
+    environment.systemPackages = [ pkgs.rust-synapse-compress-state ];
 
     services.vector.promScrapes.synapse = {
       endpoint = "http://127.0.0.1:${toString config.ports.matrix-metrics}/_synapse/metrics";
