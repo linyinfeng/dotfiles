@@ -214,6 +214,39 @@ lib.mkMerge [
       };
     };
 
+    systemd.services.matrix-synapse-compress-state = {
+      description = "Compress Matrix Synapse state_groups_state table";
+      after = [
+        "postgresql.service"
+        "matrix-synapse.service"
+      ];
+      requires = [ "postgresql.service" ];
+      serviceConfig = {
+        Type = "oneshot";
+        User = "matrix-synapse";
+        Group = "matrix-synapse";
+        Nice = 19;
+        IOSchedulingClass = "idle";
+        ExecStart = lib.escapeShellArgs [
+          (lib.getExe' pkgs.rust-synapse-compress-state "synapse_auto_compressor")
+          "-p"
+          "host=/run/postgresql user=matrix-synapse dbname=matrix-synapse"
+          "-c"
+          "500"
+          "-n"
+          "100"
+        ];
+      };
+    };
+    systemd.timers.matrix-synapse-compress-state = {
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnCalendar = "weekly";
+        RandomizedDelaySec = "1h";
+        Persistent = true;
+      };
+    };
+
     systemd.services.matrix-synapse = {
       after = [ "postgresql.service" ];
       restartTriggers = [ config.sops.templates."synapse-extra-config".file ];
