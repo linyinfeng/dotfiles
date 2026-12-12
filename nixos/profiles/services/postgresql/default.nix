@@ -90,7 +90,14 @@ lib.mkMerge [
 
     # an inactive replication slot retains WAL forever at the -1 default;
     # the disabled barman block below left one behind and filled the disk
-    services.postgresql.settings.max_slot_wal_keep_size = "10GB";
+    services.postgresql.settings = {
+      max_slot_wal_keep_size = "10GB";
+
+      random_page_cost = lib.mkDefault 1.1;
+      effective_io_concurrency = lib.mkDefault 200;
+      wal_compression = lib.mkDefault "zstd";
+      autovacuum_analyze_scale_factor = lib.mkDefault 0.02;
+    };
 
     # Keep PostgreSQL data directory nocow on btrfs (@postgresql subvolume).
     systemd.tmpfiles.rules = [

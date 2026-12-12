@@ -32,13 +32,6 @@ let
         code = 200;
       }
     ];
-    matrix-qq = [
-      # TODO broken
-      # {
-      #   url = "https://matrix-qq.ts.li7g.com";
-      #   code = 404;
-      # }
-    ];
     mc = [
       # currently not hosted
       # {
