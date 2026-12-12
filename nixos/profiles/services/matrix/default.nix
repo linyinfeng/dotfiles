@@ -402,52 +402,6 @@ lib.mkMerge [
     };
   }
 
-  # matrix-qq
-  {
-    # the matrix-qq service is hosted on another host
-
-    services.matrix-synapse.settings.app_service_config_files = [
-      config.sops.templates."matrix-qq-registration".path
-    ];
-    systemd.services.matrix-synapse.restartTriggers = [
-      config.sops.templates."matrix-qq-registration".file
-    ];
-    sops.templates."matrix-qq-registration" = {
-      owner = "matrix-synapse";
-      content = builtins.toJSON {
-        id = "qq";
-        url = "https://matrix-qq.ts.li7g.com";
-        as_token = config.sops.placeholder."matrix_qq_appservice_as_token";
-        hs_token = config.sops.placeholder."matrix_qq_appservice_hs_token";
-        sender_localpart = "qq";
-        rate_limited = false;
-        de.sorunome.msc2409.push_ephemeral = true;
-        push_ephemeral = true;
-        namespaces = {
-          users = [
-            {
-              exclusive = true;
-              regex = "^@qqbot:li7g\.com$";
-            }
-            {
-              exclusive = true;
-              regex = "^@_qq_.*:li7g\.com$";
-            }
-          ];
-        };
-      };
-    };
-
-    sops.secrets."matrix_qq_appservice_as_token" = {
-      terraformOutput.enable = true;
-      restartUnits = [ "matrix-synapse.service" ];
-    };
-    sops.secrets."matrix_qq_appservice_hs_token" = {
-      terraformOutput.enable = true;
-      restartUnits = [ "matrix-synapse.service" ];
-    };
-  }
-
   # secrets
   {
     sops.secrets."synapse_signing_key" = {
