@@ -30,6 +30,17 @@ let
     '';
   };
 
+  # Close the focused window; for Zellij terminal windows, delete single-client
+  # random-named sessions whose panes are all idle, and detach otherwise.
+  smartWindowClose = pkgs.writeShellApplication {
+    name = "smart-window-close";
+    runtimeInputs = with pkgs; [
+      libnotify
+      python3
+    ];
+    text = ''exec python3 "${./_smart-window-close.py}" "$@"'';
+  };
+
   # Wheel chords fire once per scroll event, so one flick would otherwise move
   # several columns or workspaces.
   wheelCooldownMs = 100;
@@ -259,8 +270,18 @@ let
     })
 
     # windows
-    (mkBind "Mod+Q" { action = "window-close"; })
-    (mkBind "Mod+MouseMiddle" { action = "window-close"; })
+    (mkBind "Mod+Q" {
+      spawn = [ (lib.getExe smartWindowClose) ];
+      title = "Close window (or detach active Zellij session)";
+    })
+    (mkBind "Mod+Shift+Q" {
+      action = "window-close";
+      title = "Close window (detach Zellij session)";
+    })
+    (mkBind "Mod+MouseMiddle" {
+      spawn = [ (lib.getExe smartWindowClose) ];
+      title = "Close window (or detach active Zellij session)";
+    })
     (mkBind "Mod+A" { action = "column-focus-first"; })
     (mkBind "Mod+E" { action = "column-focus-last"; })
     (mkBind "Mod+Shift+A" { action = "column-move-to-first"; })
