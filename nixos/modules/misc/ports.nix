@@ -51,7 +51,6 @@
       matrix-auth = 3093;
       matrix-auth-internal = 3094;
       mautrix-telegram-appservice = 3100;
-      matrix-qq-appservice = 3101;
       garage-rpc = 3110;
       garage-s3 = 3111;
       garage-web = 3112;

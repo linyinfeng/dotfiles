@@ -115,6 +115,16 @@ in
       swapDevices = [ { device = "/swap/swapfile"; } ];
 
       system.nproc = 4;
+
+      services.postgresql.settings = {
+        shared_buffers = "512MB";
+        effective_cache_size = "1536MB";
+        work_mem = "8MB";
+        maintenance_work_mem = "128MB";
+        wal_buffers = "16MB";
+        max_wal_size = "2GB";
+        min_wal_size = "512MB";
+      };
     }
 
     (lib.mkIf (!config.system.is-vm) {

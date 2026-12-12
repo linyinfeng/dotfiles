@@ -87,13 +87,28 @@ lib.mkMerge [
           args = {
             # local database
             database = "matrix-synapse";
+            cp_min = 5;
+            cp_max = 15;
+          };
+        };
+
+        presence.enabled = false;
+        event_cache_size = "40K";
+        caches = {
+          per_cache_factors = {
+            get_current_hosts_in_room = 2.0;
+            get_destination_retry_timings = 2.0;
+            get_references_for_event = 2.0;
+            get_applicable_edit = 2.0;
+            get_thread_summary = 2.0;
+            get_thread_participated = 2.0;
           };
         };
 
         # trust the default key server matrix.org
         suppress_key_server_warning = true;
 
-        enable_search = true;
+        enable_search = false;
         dynamic_thumbnails = true;
         allow_public_rooms_over_federation = true;
 
@@ -114,7 +129,7 @@ lib.mkMerge [
             x_forwarded = true;
             resources = [
               {
-                compress = true;
+                compress = false;
                 names = [
                   "client"
                   "federation"
@@ -149,7 +164,7 @@ lib.mkMerge [
         };
         matrix_authentication_service = {
           enabled = true;
-          endpoint = "https://matrix-auth.li7g.com/";
+          endpoint = "http://127.0.0.1:${toString config.ports.matrix-auth}/";
           secret = config.sops.placeholder."mas_synapse_secret";
         };
         media_storage_providers = [
@@ -203,6 +218,8 @@ lib.mkMerge [
       after = [ "postgresql.service" ];
       restartTriggers = [ config.sops.templates."synapse-extra-config".file ];
     };
+
+    environment.systemPackages = [ pkgs.rust-synapse-compress-state ];
 
     services.vector.promScrapes.synapse = {
       endpoint = "http://127.0.0.1:${toString config.ports.matrix-metrics}/_synapse/metrics";
@@ -397,52 +414,6 @@ lib.mkMerge [
       restartUnits = [ "matrix-synapse.service" ];
     };
     sops.secrets."matrix_njulug_appservice_hs_token" = {
-      terraformOutput.enable = true;
-      restartUnits = [ "matrix-synapse.service" ];
-    };
-  }
-
-  # matrix-qq
-  {
-    # the matrix-qq service is hosted on another host
-
-    services.matrix-synapse.settings.app_service_config_files = [
-      config.sops.templates."matrix-qq-registration".path
-    ];
-    systemd.services.matrix-synapse.restartTriggers = [
-      config.sops.templates."matrix-qq-registration".file
-    ];
-    sops.templates."matrix-qq-registration" = {
-      owner = "matrix-synapse";
-      content = builtins.toJSON {
-        id = "qq";
-        url = "https://matrix-qq.ts.li7g.com";
-        as_token = config.sops.placeholder."matrix_qq_appservice_as_token";
-        hs_token = config.sops.placeholder."matrix_qq_appservice_hs_token";
-        sender_localpart = "qq";
-        rate_limited = false;
-        de.sorunome.msc2409.push_ephemeral = true;
-        push_ephemeral = true;
-        namespaces = {
-          users = [
-            {
-              exclusive = true;
-              regex = "^@qqbot:li7g\.com$";
-            }
-            {
-              exclusive = true;
-              regex = "^@_qq_.*:li7g\.com$";
-            }
-          ];
-        };
-      };
-    };
-
-    sops.secrets."matrix_qq_appservice_as_token" = {
-      terraformOutput.enable = true;
-      restartUnits = [ "matrix-synapse.service" ];
-    };
-    sops.secrets."matrix_qq_appservice_hs_token" = {
       terraformOutput.enable = true;
       restartUnits = [ "matrix-synapse.service" ];
     };

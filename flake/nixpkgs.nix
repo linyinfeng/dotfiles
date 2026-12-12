@@ -87,7 +87,7 @@ let
     allowUnfree = true;
     # cudaSupport = true;
     # rocmSupport = true;
-    # TODO wait for mautrix-telegram, matrix-qq
+    # TODO wait for mautrix-telegram
     allowInsecurePredicate =
       p:
       (p.pname or null) == "olm"
