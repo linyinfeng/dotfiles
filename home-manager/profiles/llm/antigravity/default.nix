@@ -131,6 +131,13 @@ in
       ".local/share/antigravity-cli"
     ];
 
+    programs.git.ignores = [
+      ".antigravity"
+      ".antigravityignore"
+      ".gemini"
+      "GEMINI.md"
+    ];
+
     # Declare the unit here instead of using `agy remote-control start` so it
     # inherits the managed proxy environment and runs through the agy wrapper.
     systemd.user.services = lib.mkIf (pkgs.stdenv.hostPlatform.isLinux && cfg.daemon.enable) {

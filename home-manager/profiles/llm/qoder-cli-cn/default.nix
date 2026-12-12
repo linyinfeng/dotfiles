@@ -85,4 +85,9 @@ lib.mkIf (lib.meta.availableOn pkgs.stdenv.hostPlatform pkgs.llm-agents.qoder-cl
   home.global-persistence.directories = [
     ".qoder-cn"
   ];
+
+  programs.git.ignores = [
+    ".qoder"
+    ".qoder-cn"
+  ];
 }

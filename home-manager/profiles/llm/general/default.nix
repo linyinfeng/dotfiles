@@ -137,6 +137,11 @@ in
 
   home.global-persistence.files = [ ".claude.json" ];
 
+  programs.git.ignores = [
+    ".codex"
+    "AGENTS.override.md"
+  ];
+
   systemd.user.services.codex-app-server = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     Unit = {
       Description = "Codex app-server daemon";

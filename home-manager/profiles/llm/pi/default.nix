@@ -193,8 +193,8 @@ in
   ];
 
   programs.git.ignores = [
-    "/.pi"
-    "/.pi-glla"
-    "/.pi-subagents"
+    ".pi"
+    ".pi-glla"
+    ".pi-subagents"
   ];
 }
