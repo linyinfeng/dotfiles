@@ -48,7 +48,9 @@ lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
       "llm-agents"
       "antigravity-hub"
     ]
-    ++ optionalPkg [ "teamspeak6-client" ]
+    # TODO: re-enable once nixpkgs updates teamspeak6-client past 6.0.0-beta5.2
+    # (upstream removed the 6.0.0-beta5.2 tarball with HTTP 404).
+    # ++ optionalPkg [ "teamspeak6-client" ]
     ++ optionalPkg [
       "nur"
       "repos"
