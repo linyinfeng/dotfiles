@@ -3,8 +3,8 @@
 import fcntl
 import json
 import os
-import signal
 import shutil
+import signal
 import string
 import subprocess
 import sys
@@ -217,7 +217,7 @@ def state_transaction(stages: list[str], commit_message: str):
             # if publishing that state also fails; neither failure should discard it.
             try:
                 publish_state(paths, commit_message)
-            except Exception as error:
+            except Exception as error:  # noqa: BLE001
                 message(
                     f"also failed to publish state after the command failed: {error}"
                 )
@@ -251,7 +251,10 @@ def terraform_run(stage: str, args: list[str], stdout: IO[str] | None = None) ->
     code = 0
     try:
         code = subprocess.run(
-            ["terraform", f"-chdir={root}", *args], env=env, stdout=stdout
+            ["terraform", f"-chdir={root}", *args],
+            env=env,
+            stdout=stdout,
+            check=False,
         ).returncode
     except KeyboardInterrupt:
         code = 130
@@ -269,11 +272,11 @@ def terraform_run(stage: str, args: list[str], stdout: IO[str] | None = None) ->
 @app.command("init")
 def init(
     args: Annotated[
-        list[str], typer.Argument(help="<stage> and terraform init arguments")
-    ] = [],
+        list[str] | None, typer.Argument(help="<stage> and terraform init arguments")
+    ] = None,
 ) -> None:
     """Initialize one stage (its state lives encrypted in the secrets repository)."""
-    stage, rest = stage_from(args)
+    stage, rest = stage_from(args or [])
     if any(arg.split("=", 1)[0] in ("-migrate-state", "-force-copy") for arg in rest):
         raise typer.BadParameter("backend state migration is not supported by init")
     root = stage_root(stage)
@@ -343,10 +346,12 @@ def update_locks(
 
 @app.command("bootstrap")
 def bootstrap(
-    args: Annotated[list[str], typer.Argument(help="manual stage to initialize")] = [],
+    args: Annotated[
+        list[str] | None, typer.Argument(help="manual stage to initialize")
+    ] = None,
 ) -> None:
     """Create an encrypted empty state once, only for an explicitly selected manual stage."""
-    stage, rest = stage_from(args)
+    stage, rest = stage_from(args or [])
     if stage not in registry().get("manual", []) or rest:
         raise typer.BadParameter("bootstrap requires exactly one manual stage")
     with state_transaction([stage], f"Terraform {stage} bootstrap"):
@@ -377,11 +382,11 @@ def bootstrap(
 @app.command("run")
 def run_terraform(
     args: Annotated[
-        list[str], typer.Argument(help="<stage> and terraform arguments")
-    ] = [],
+        list[str] | None, typer.Argument(help="<stage> and terraform arguments")
+    ] = None,
 ) -> None:
     """Run any terraform subcommand in a stage, its state handled automatically."""
-    stage, rest = stage_from(args)
+    stage, rest = stage_from(args or [])
     with state_transaction([stage], f"Terraform {stage} run"):
         terraform_run(stage, rest)
 
@@ -389,11 +394,11 @@ def run_terraform(
 @app.command("update-outputs")
 def update_outputs(
     args: Annotated[
-        list[str], typer.Argument(help="<stage> and terraform output arguments")
-    ] = [],
+        list[str] | None, typer.Argument(help="<stage> and terraform output arguments")
+    ] = None,
 ) -> None:
     """Store the stage outputs encrypted in the secrets repository."""
-    stage, rest = stage_from(args)
+    stage, rest = stage_from(args or [])
     with state_transaction([stage], f"Terraform {stage} update outputs"):
         write_outputs(stage, rest)
 
@@ -457,11 +462,11 @@ def apply_stage(stage: str, args: list[str]) -> None:
 @app.command("apply-stage")
 def apply_stage_command(
     args: Annotated[
-        list[str], typer.Argument(help="<stage> and terraform apply arguments")
-    ] = [],
+        list[str] | None, typer.Argument(help="<stage> and terraform apply arguments")
+    ] = None,
 ) -> None:
     """Initialize, apply and publish one stage."""
-    stage, rest = stage_from(args)
+    stage, rest = stage_from(args or [])
     with state_transaction([stage], f"Terraform {stage} apply"):
         apply_stage(stage, rest)
         if stage == "pre-nixos":
@@ -471,11 +476,11 @@ def apply_stage_command(
 @app.command("pipe")
 def pipe(
     args: Annotated[
-        list[str], typer.Argument(help="<stage> and terraform apply arguments")
-    ] = [],
+        list[str] | None, typer.Argument(help="<stage> and terraform apply arguments")
+    ] = None,
 ) -> None:
     """Apply one stage and, when it succeeded, commit its outputs and format the repository."""
-    stage, rest = stage_from(args)
+    stage, rest = stage_from(args or [])
     with state_transaction([stage], f"Terraform {stage} apply"):
         apply_stage(stage, rest)
         if stage == "pre-nixos":
@@ -485,7 +490,9 @@ def pipe(
 
 @app.command("pipe-all")
 def pipe_all(
-    args: Annotated[list[str], typer.Argument(help="terraform apply arguments")] = [],
+    args: Annotated[
+        list[str] | None, typer.Argument(help="terraform apply arguments")
+    ] = None,
     include_manual: Annotated[
         bool,
         typer.Option(
@@ -501,6 +508,6 @@ def pipe_all(
     with state_transaction(stages, f"Terraform {'+'.join(stages)} apply"):
         for stage in stages:
             print(f"== stage: {stage}")
-            apply_stage(stage, args)
+            apply_stage(stage, args or [])
         secrets.extract_sources("terraform")
     run(["nix", "fmt"], cwd=dotfiles_dir())

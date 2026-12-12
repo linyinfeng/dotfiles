@@ -36,7 +36,8 @@
             prettier.enable = true;
             stylua.enable = true;
             keep-sorted.enable = true;
-            black.enable = true;
+            ruff-check.enable = true;
+            ruff-format.enable = true;
           };
           settings.formatter = {
             shfmt = {

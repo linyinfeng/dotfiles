@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -38,7 +38,7 @@ def client_ca() -> str:
         usages = cert.extensions.get_extension_for_class(x509.ExtendedKeyUsage).value
         if ExtendedKeyUsageOID.CLIENT_AUTH not in usages:
             raise ValueError("selected Incus CA does not allow client authentication")
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         if not cert.not_valid_before_utc <= now < cert.not_valid_after_utc:
             raise ValueError("selected Incus CA is not currently valid")
         return pem
@@ -61,6 +61,7 @@ def tailscale_auth_key() -> str:
             ],
             capture_output=True,
             text=True,
+            check=False,
         )
     except OSError as error:
         raise typer.BadParameter(
@@ -109,9 +110,9 @@ def write_seed(
             }
         ]
         files["services.json"]["tailscale"]["auth_key"] = tailscale_auth_key()
-        files.setdefault("network.json", {}).setdefault("dns", {})[
-            "hostname"
-        ] = hostname
+        files.setdefault("network.json", {}).setdefault("dns", {})["hostname"] = (
+            hostname
+        )
     except (OSError, KeyError, ValueError) as error:
         raise typer.BadParameter(
             f"cannot load IncusOS seed configuration: {error}"

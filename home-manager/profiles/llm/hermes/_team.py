@@ -1,16 +1,16 @@
 """Initialize the Hermes team and route external events to its Kanban board."""
 
 import argparse
-from collections import defaultdict
 import fcntl
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import subprocess
 import sys
 import time
+from collections import defaultdict
+from pathlib import Path
 from tempfile import NamedTemporaryFile
 from uuid import uuid4
 

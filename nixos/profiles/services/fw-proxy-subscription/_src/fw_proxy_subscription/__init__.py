@@ -1,7 +1,8 @@
-from flask import Flask, jsonify
-import aiohttp
 import json
 import logging
+
+import aiohttp
+from flask import Flask, jsonify
 
 logging.basicConfig(level=logging.INFO)
 

@@ -2,7 +2,7 @@
 
 import json
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -83,7 +83,7 @@ def check_expiry(
         message(f"cannot read '{source}': {error}")
         raise typer.Exit(2) from error
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     entries: list[tuple[str, datetime]] = []
     newest: dict[str, tuple[int, str, datetime]] = {}
     versions: dict[str, set[int]] = {}

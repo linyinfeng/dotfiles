@@ -1,12 +1,12 @@
 """Receive Grafana notifications from the local HTTPS reverse proxy."""
 
 import hmac
-from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
 
 WEBHOOK_PATH = "/grafana/alerts"
 MAX_BODY = 1024 * 1024
