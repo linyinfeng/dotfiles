@@ -18,7 +18,8 @@ let
       extraConfig
     ];
 
-  btrfsSubvolMain = btrfsSubvol "/dev/disk/by-uuid/9f227a19-d570-449f-b4cb-0eecc5b2d227";
+  mainDevice = "/dev/disk/by-uuid/9f227a19-d570-449f-b4cb-0eecc5b2d227";
+  btrfsSubvolMain = btrfsSubvol mainDevice;
 in
 {
   config = lib.mkMerge [
@@ -81,7 +82,7 @@ in
 
       services.btrfs.autoScrub = {
         enable = true;
-        fileSystems = [ "/dev/disk/by-uuid/9f227a19-d570-449f-b4cb-0eecc5b2d227" ];
+        fileSystems = [ mainDevice ];
       };
 
       fileSystems."/" = {
@@ -97,6 +98,11 @@ in
       fileSystems."/var/log" = btrfsSubvolMain "@var-log" { neededForBoot = true; };
       fileSystems."/nix" = btrfsSubvolMain "@nix" { neededForBoot = true; };
       fileSystems."/swap" = btrfsSubvolMain "@swap" { };
+      fileSystems."/var/lib/postgresql" = {
+        device = mainDevice;
+        fsType = "btrfs";
+        options = [ "subvol=@postgresql" ];
+      };
       fileSystems."/boot" = {
         device = "/dev/disk/by-uuid/4a186796-5865-4b47-985c-9354adec09a4";
         fsType = "ext4";

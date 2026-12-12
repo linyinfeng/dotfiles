@@ -92,6 +92,14 @@ lib.mkMerge [
     # the disabled barman block below left one behind and filled the disk
     services.postgresql.settings.max_slot_wal_keep_size = "10GB";
 
+    # Keep PostgreSQL data directory nocow on btrfs (@postgresql subvolume).
+    systemd.tmpfiles.rules = [
+      "h /var/lib/postgresql - - - - +C"
+    ];
+    systemd.services.postgresql.unitConfig.RequiresMountsFor = [
+      "/var/lib/postgresql"
+    ];
+
     environment.systemPackages = lib.mkMerge [
       [
         refreshPGCollationVersion

@@ -19,7 +19,8 @@ let
       extraConfig
     ];
 
-  btrfsSubvolMain = btrfsSubvol "/dev/disk/by-uuid/8b982fe4-1521-4a4d-aafc-af22c3961093";
+  mainDevice = "/dev/disk/by-uuid/8b982fe4-1521-4a4d-aafc-af22c3961093";
+  btrfsSubvolMain = btrfsSubvol mainDevice;
   btrfsSubvolMobile = btrfsSubvol "/dev/mapper/crypt-mobile";
 in
 {
@@ -105,7 +106,7 @@ in
       services.btrfs.autoScrub = {
         enable = true;
         fileSystems = [
-          "/dev/disk/by-uuid/8b982fe4-1521-4a4d-aafc-af22c3961093"
+          mainDevice
           "/dev/mapper/crypt-mobile"
         ];
       };
@@ -158,6 +159,11 @@ in
       fileSystems."/var/log" = btrfsSubvolMain "@var-log" { neededForBoot = true; };
       fileSystems."/swap" = btrfsSubvolMain "@swap" { };
       fileSystems."/tmp" = btrfsSubvolMain "@tmp" { };
+      fileSystems."/var/lib/postgresql" = {
+        device = mainDevice;
+        fsType = "btrfs";
+        options = [ "subvol=@postgresql" ];
+      };
       fileSystems."/boot" = {
         device = "/dev/disk/by-uuid/C9A4-3DE6";
         fsType = "vfat";

@@ -12,6 +12,7 @@
           frp-server.enable = true;
           litellm.enable = true;
           nuc-proxy.enable = true;
+          postgresql.enable = true;
         };
         suites.overseaServer.enable = true;
       };
@@ -95,6 +96,9 @@
                         mountpoint = "/swap";
                         inherit mountOptions;
                         swap.swapfile.size = "2G";
+                      };
+                      "@postgresql" = {
+                        mountpoint = "/var/lib/postgresql";
                       };
                     };
                 };
