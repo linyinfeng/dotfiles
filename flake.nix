@@ -345,7 +345,6 @@
         devSystems = [ "x86_64-linux" ];
         hydraSystems = [
           "x86_64-linux"
-          "aarch64-linux"
           "i686-linux"
         ];
         # flake-parts guesses whether perSystem.formatter is defined for *every*

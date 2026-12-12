@@ -301,10 +301,10 @@ index 173fd01..2966330 100644
              scale: 1.0,
              zoom: 1.0,
              sender,
-@@ -368,11 +369,17 @@ pub(crate) struct Windowing {
- 
+@@ -372,11 +373,17 @@ pub(crate) struct Windowing {
  impl Windowing {
      pub(crate) fn bring_up() -> Result<Self> {
+         crate::platform::static_build::ensure_windows()?;
 -        Ok(Self {
 -            event_loop: EventLoop::<Wake>::with_user_event()
 -                .build()
