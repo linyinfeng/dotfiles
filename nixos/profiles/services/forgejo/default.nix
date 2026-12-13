@@ -1,4 +1,29 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  inherit (config.lib.self) data;
+  syncOidc = pkgs.writers.writePython3Bin "forgejo-sync-oidc" { doCheck = false; } (
+    builtins.readFile ./_sync_oidc.py
+  );
+  zitadelOidcSpec = (pkgs.formats.json { }).generate "forgejo-zitadel-oidc.json" {
+    name = "Zitadel";
+    provider = "openidConnect";
+    key = data.zitadel_forgejo_client_id;
+    auto_discover_url = "${data.zitadel_issuer}/.well-known/openid-configuration";
+    scopes = [
+      "openid"
+      "profile"
+      "email"
+    ];
+    group_claim_name = "forgejo_roles";
+    admin_group = "admin";
+    skip_local_2fa = true;
+  };
+in
 {
   services.nginx.virtualHosts."git.*" = {
     serverAliases = [ "git-direct.*" ];
@@ -25,6 +50,13 @@
     };
     settings.session.COOKIE_SECURE = true;
     settings.service.DISABLE_REGISTRATION = true;
+    settings.oauth2_client = {
+      ENABLE_AUTO_REGISTRATION = true;
+      ACCOUNT_LINKING = "login";
+      USERNAME = "preferred_username";
+      UPDATE_AVATAR = true;
+      REGISTER_EMAIL_CONFIRM = false;
+    };
     database = {
       type = "postgres";
       createDatabase = true;
@@ -32,6 +64,28 @@
       name = "forgejo";
       socket = "/run/postgresql";
     };
+  };
+
+  sops.secrets."zitadel_forgejo_client_secret" = {
+    terraformOutput.enable = true;
+    restartUnits = [ "forgejo.service" ];
+  };
+
+  systemd.services.forgejo = {
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
+    environment = lib.mkIf config.networking.fw-proxy.enable config.networking.fw-proxy.environment;
+    serviceConfig.LoadCredential = [
+      "zitadel-forgejo-client-secret:${config.sops.secrets."zitadel_forgejo_client_secret".path}"
+    ];
+    preStart = lib.mkAfter ''
+      ${lib.getExe syncOidc} \
+        --forgejo-bin "${lib.getExe config.services.forgejo.package}" \
+        --app-ini "${config.services.forgejo.customDir}/conf/app.ini" \
+        --spec "${zitadelOidcSpec}" \
+        --secret-file "$CREDENTIALS_DIRECTORY/zitadel-forgejo-client-secret" \
+        --stamp-file "${config.services.forgejo.stateDir}/oidc-sync.sha256"
+    '';
   };
 
   # INSTALL_LOCK disables the web wizard, so the initial admin is created via CLI
