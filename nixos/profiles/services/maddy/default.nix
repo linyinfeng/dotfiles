@@ -4,6 +4,27 @@
   lib,
   ...
 }:
+let
+  localAuthDb = ''
+    auth.pass_table local_authdb {
+      table sql_table {
+        driver postgres
+        dsn "host=/var/run/postgresql dbname=maddy user=maddy sslmode=disable"
+        table_name passwords
+      }
+    }
+  '';
+  maddyInitConfig = pkgs.writeText "maddy-init.conf" ''
+    # maddyctl creds only initializes local_authdb; a minimal config avoids loading
+    # /etc/maddy/maddy.conf, which would initialize modify.dkim and require
+    # exposing dkim_private_pem, TLS certs, and /var/lib/maddy to maddy-init.
+    ${localAuthDb}
+
+    # maddyctl validates that at least one endpoint block exists even for creds commands
+    openmetrics tcp://127.0.0.1:0 {
+    }
+  '';
+in
 {
   options = {
     services.maddy-init.accounts = lib.mkOption {
@@ -30,13 +51,7 @@
       config = ''
         # Local storage & authentication
 
-        auth.pass_table local_authdb {
-          table sql_table {
-            driver postgres
-            dsn "host=/var/run/postgresql dbname=maddy user=maddy sslmode=disable"
-            table_name passwords
-          }
-        }
+        ${localAuthDb}
 
         # SMTP endpoints + message routing
 
@@ -157,31 +172,32 @@
       restartUnits = [ "maddy-init.service" ];
     };
     systemd.services.maddy-init = {
-      after = [ "maddy.service" ];
+      requires = [ "postgresql.service" ];
+      after = [
+        "postgresql.service"
+        "maddy.service"
+      ];
       serviceConfig = {
         User = "maddy";
         Group = "maddy";
-        WorkingDirectory = "/var/lib/maddy";
         Type = "oneshot";
         RemainAfterExit = true;
-        LoadCredential = [
-          "password:${config.sops.secrets."mail_password".path}"
-          "dkim.key:${config.sops.secrets."dkim_private_pem".path}"
-        ];
+        LoadCredential = [ "password:${config.sops.secrets."mail_password".path}" ];
       };
       path = [ pkgs.maddy ];
       script = ''
         set -euo pipefail
         PASSWORD_FILE="$CREDENTIALS_DIRECTORY/password"
-        EXISTING_USERS="$(maddyctl creds list)"
+        MADDYCTL=(maddyctl --config "${maddyInitConfig}")
+        EXISTING_USERS="$("''${MADDYCTL[@]}" creds list)"
         function add_user {
           USER="$1"
           if [[ $'\n'"$EXISTING_USERS"$'\n' == *$'\n'"$USER"$'\n'* ]]; then
             echo "user '$USER' already exists, updating password..."
-            maddyctl creds password "$USER" < "$PASSWORD_FILE"
+            "''${MADDYCTL[@]}" creds password "$USER" < "$PASSWORD_FILE"
             echo "password of '$USER' changed"
           else
-            maddyctl creds create "$USER" < "$PASSWORD_FILE"
+            "''${MADDYCTL[@]}" creds create "$USER" < "$PASSWORD_FILE"
             echo "user '$USER' added"
           fi
         }
