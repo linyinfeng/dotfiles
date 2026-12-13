@@ -14,7 +14,15 @@ let
       config.programs.atuin.package
     ];
     text = ''
-      if [[ "$(LC_ALL=C atuin status 2>&1)" == *"not logged in"* ]]; then
+      status_output="$(LC_ALL=C atuin status 2>&1 || true)"
+      need_login=false
+      if [[ "$status_output" == *"session not found"* || "$status_output" == *"403 Forbidden"* ]]; then
+        atuin logout || true
+        need_login=true
+      elif [[ "$status_output" == *"not logged in"* ]]; then
+        need_login=true
+      fi
+      if [[ "$need_login" == true ]]; then
         atuin login \
           --username yinfeng \
           --password "$(cat "${secretPaths.atuin_password_yinfeng}")" \
@@ -39,11 +47,16 @@ lib.mkIf (secretPaths ? yinfeng_atuin_key) {
   };
 
   systemd.user.services.atuin-login = lib.mkIf (secretPaths ? atuin_password_yinfeng) {
+    Unit = {
+      StartLimitIntervalSec = 120;
+      StartLimitBurst = 5;
+    };
     Service = {
       Environment = lib.mkIf config.home.env.proxy.enable config.home.env.proxy.stringEnvironment;
       ExecStart = "${atuinLogin}/bin/atuin-login";
       Type = "oneshot";
       Restart = "on-failure";
+      RestartSec = "10s";
     };
     Install.WantedBy = [ "default.target" ];
   };
