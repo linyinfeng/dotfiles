@@ -197,6 +197,7 @@
     # oidc
     {
       services.hydra.extraConfig = ''
+        local_auth_enabled = 0
         <oidc>
           <provider zitadel>
             display_name = Zitadel
