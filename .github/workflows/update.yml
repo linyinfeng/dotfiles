@@ -64,6 +64,16 @@ jobs:
             git add --all
             git commit --message "update-patches"
           fi
+      - name: Packages update
+        run: |
+          set -e
+          nix develop --command maintain packages update
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "repository is clean, skip commit"
+          else
+            git add --all
+            git commit --message "maintain packages update"
+          fi
       - name: Nix flake update
         run: |
           nix flake update --commit-lock-file

@@ -9,6 +9,8 @@
   coreutils,
   git,
   nix,
+  nix-update,
+  nodejs,
   openssh,
   prettier,
   sops,
@@ -106,6 +108,8 @@ let
     linyinfeng.incusos-flasher
     mtools
     nix
+    nix-update
+    nodejs
     openssh
     openssl
     p7zip
