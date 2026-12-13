@@ -1,6 +1,28 @@
+resource "zitadel_project" "grafana" {
+  org_id                 = one(data.zitadel_organizations.li7g.ids)
+  name                   = "Grafana Cloud"
+  project_role_assertion = true
+  project_role_check     = true
+  has_project_check      = true
+}
+
+resource "zitadel_project_role" "grafana_admin" {
+  org_id       = zitadel_project.grafana.org_id
+  project_id   = zitadel_project.grafana.id
+  role_key     = "admin"
+  display_name = "Grafana administrator"
+}
+
+resource "zitadel_user_grant" "grafana_admin" {
+  org_id     = zitadel_project.grafana.org_id
+  project_id = zitadel_project.grafana.id
+  user_id    = one(data.zitadel_human_users.yinfeng.user_ids)
+  role_keys  = [zitadel_project_role.grafana_admin.role_key]
+}
+
 resource "zitadel_application_oidc" "grafana" {
-  org_id     = zitadel_project.infrastructure.org_id
-  project_id = zitadel_project.infrastructure.id
+  org_id     = zitadel_project.grafana.org_id
+  project_id = zitadel_project.grafana.id
   name       = "Grafana Cloud"
 
   redirect_uris             = ["https://${grafana_cloud_stack.yinfeng.name}/login/generic_oauth"]

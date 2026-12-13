@@ -1,6 +1,28 @@
+resource "zitadel_project" "personal_oidc" {
+  org_id                 = one(data.zitadel_organizations.li7g.ids)
+  name                   = "Personal Apps"
+  project_role_assertion = true
+  project_role_check     = true
+  has_project_check      = true
+}
+
+resource "zitadel_project_role" "personal_oidc_user" {
+  org_id       = zitadel_project.personal_oidc.org_id
+  project_id   = zitadel_project.personal_oidc.id
+  role_key     = "user"
+  display_name = "Personal Apps user"
+}
+
+resource "zitadel_user_grant" "personal_oidc_yinfeng" {
+  org_id     = zitadel_project.personal_oidc.org_id
+  project_id = zitadel_project.personal_oidc.id
+  user_id    = one(data.zitadel_human_users.yinfeng.user_ids)
+  role_keys  = [zitadel_project_role.personal_oidc_user.role_key]
+}
+
 resource "zitadel_application_oidc" "personal_oidc" {
-  org_id     = zitadel_project.services.org_id
-  project_id = zitadel_project.services.id
+  org_id     = zitadel_project.personal_oidc.org_id
+  project_id = zitadel_project.personal_oidc.id
   name       = "Personal Apps"
 
   redirect_uris = [
