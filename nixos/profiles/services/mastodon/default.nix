@@ -48,6 +48,7 @@ lib.mkMerge [
       extraConfig = {
         WEB_DOMAIN = "mastodon.li7g.com";
         ALTERNATE_DOMAINS = lib.concatStringsSep "," [ "social.li7g.com" ];
+        SINGLE_USER_MODE = "true";
         S3_ENABLED = "true";
         S3_BUCKET = config.lib.self.data.b2_mastodon_media_bucket_name;
         S3_REGION = config.lib.self.data.b2_s3_region;
