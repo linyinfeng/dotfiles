@@ -95,6 +95,10 @@
       "proxy": true
     },
     "git": {
+      "on": "hkg0",
+      "proxy": true
+    },
+    "git-direct": {
       "on": "nuc",
       "proxy": false
     },

@@ -128,7 +128,8 @@ locals {
     frp-mtl0        = { on = "mtl0", proxy = true }
     frp-nuc         = { on = "nuc", proxy = false }
     garage-admin    = { on = "toucan", proxy = true }
-    git             = { on = "nuc", proxy = false }
+    git             = { on = "hkg0", proxy = true }
+    git-direct      = { on = "nuc", proxy = false }
     hermes          = { on = "nuc", proxy = false }
     hermes-proxy    = { on = "hkg0", proxy = true }
     hledger         = { on = "mtl0", proxy = true }

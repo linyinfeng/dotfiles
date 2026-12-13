@@ -58,7 +58,7 @@ lib.mkMerge [
             ""
             "${lib.getExe pkgs.glab} auth git-credential"
           ];
-          "https://git.li7g.com:8443".provider = "generic";
+          "https://git.li7g.com".provider = "generic";
         };
         commit.gpgSign = true;
         commit.verbose = true;

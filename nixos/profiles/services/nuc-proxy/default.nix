@@ -59,6 +59,11 @@ let
       };
     };
   virtualHosts = {
+    "git.*" = mkProxy {
+      proxyReadTimeout = "300s";
+      clientMaxBodySize = "0";
+      requestBuffering = false;
+    };
     "hydra-proxy.*" = mkProxy { };
     "hermes-proxy.li7g.com" = mkProxy {
       proxyWebsockets = true;

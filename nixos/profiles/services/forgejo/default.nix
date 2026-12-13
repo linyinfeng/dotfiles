@@ -1,6 +1,7 @@
 { config, pkgs, ... }:
 {
   services.nginx.virtualHosts."git.*" = {
+    serverAliases = [ "git-direct.*" ];
     forceSSL = true;
     inherit (config.security.acme.tfCerts."li7g_com".nginxSettings) sslCertificate sslCertificateKey;
     locations."/" = {
@@ -15,7 +16,8 @@
     package = pkgs.forgejo;
     settings.server = {
       DOMAIN = "git.li7g.com";
-      ROOT_URL = "https://git.li7g.com:8443/";
+      SSH_DOMAIN = "git-direct.li7g.com";
+      ROOT_URL = "https://git.li7g.com/";
       HTTP_PORT = config.ports.forgejo;
       SSH_PORT = config.ports.ssh;
       START_SSH_SERVER = false;

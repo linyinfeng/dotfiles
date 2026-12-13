@@ -18,6 +18,7 @@
       };
 
       services.nuc-proxy.virtualHosts = [
+        "git.*"
         "hermes-proxy.li7g.com"
         "hydra-proxy.*"
       ];

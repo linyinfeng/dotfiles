@@ -57,9 +57,9 @@ let
         code = 200;
       }
     ];
-    git = [
+    git-direct = [
       {
-        url = "https://git.ts.li7g.com";
+        url = "https://git-direct.ts.li7g.com";
         code = 200;
       }
     ];
