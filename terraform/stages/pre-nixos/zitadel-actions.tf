@@ -6,15 +6,6 @@ locals {
   zitadel_preuserinfo_hostname = "zitadel-actions.${cloudflare_zone.com_li7g.name}"
 }
 
-resource "zitadel_action_target" "preuserinfo" {
-  name               = "preuserinfo-claims"
-  endpoint           = "https://${local.zitadel_preuserinfo_hostname}/"
-  target_type        = "REST_CALL"
-  payload_type       = "PAYLOAD_TYPE_JSON"
-  timeout            = "2s"
-  interrupt_on_error = false
-}
-
 resource "cloudflare_worker" "zitadel_preuserinfo" {
   account_id = local.cloudflare_main_account_id
   name       = "zitadel-preuserinfo"
@@ -44,9 +35,9 @@ resource "cloudflare_worker_version" "zitadel_preuserinfo" {
   }]
   bindings = [
     {
-      name = "SIGNING_KEY"
-      type = "secret_text"
-      text = zitadel_action_target.preuserinfo.signing_key
+      name = "ZITADEL_ISSUER"
+      type = "plain_text"
+      text = local.zitadel_issuer
     },
     {
       name = "ORG_ID"
@@ -89,12 +80,18 @@ resource "cloudflare_workers_custom_domain" "zitadel_preuserinfo" {
   depends_on = [cloudflare_workers_deployment.zitadel_preuserinfo]
 }
 
+resource "zitadel_action_target" "preuserinfo" {
+  name               = "preuserinfo-claims"
+  endpoint           = "https://${local.zitadel_preuserinfo_hostname}/"
+  target_type        = "REST_CALL"
+  payload_type       = "PAYLOAD_TYPE_JWT"
+  timeout            = "5s"
+  interrupt_on_error = false
+
+  depends_on = [cloudflare_workers_custom_domain.zitadel_preuserinfo]
+}
+
 resource "zitadel_action_execution_function" "preuserinfo" {
   name       = "preuserinfo"
   target_ids = [zitadel_action_target.preuserinfo.id]
-
-  depends_on = [
-    cloudflare_workers_deployment.zitadel_preuserinfo,
-    cloudflare_workers_custom_domain.zitadel_preuserinfo,
-  ]
 }

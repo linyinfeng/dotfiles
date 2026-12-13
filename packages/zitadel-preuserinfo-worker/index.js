@@ -1,122 +1,97 @@
-const MAX_SIGNATURE_AGE_SECONDS = 300;
-const HEX_SHA256_RE = /^[0-9a-f]{64}$/i;
-const DIGITS_RE = /^[0-9]+$/;
+import { Hono } from "hono";
+import { compactVerify, createRemoteJWKSet, errors } from "jose";
 
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    if (url.pathname !== "/") {
-      return new Response("Not found", { status: 404 });
-    }
-    if (request.method !== "POST") {
-      return new Response("Method not allowed", { status: 405 });
-    }
+const ALLOWED_ALGORITHMS = [
+  "EdDSA",
+  "RS256",
+  "RS384",
+  "RS512",
+  "ES256",
+  "ES384",
+  "ES512",
+];
+const EXPECTED_FUNCTION = "function/preuserinfo";
+const JWKS_COOLDOWN_MS = 30_000;
+const JWKS_CACHE_MAX_AGE_MS = 10 * 60_000;
+const JWKS_TIMEOUT_MS = 3_000;
+const jwksCache = new Map();
 
+export default createApp();
+
+export function createApp(keySet) {
+  const app = new Hono();
+
+  app.post("/", async (c) => {
+    const env = c.env;
     if (
-      !env?.SIGNING_KEY ||
+      !env?.ZITADEL_ISSUER ||
       !env?.ORG_ID ||
       !env?.HYDRA_PROJECT_ID ||
       !env?.HYDRA_CLIENT_ID
     ) {
       console.error("Missing required Worker environment configuration");
-      return new Response("Missing configuration", { status: 500 });
+      return c.text("Missing configuration", 500);
     }
 
-    const signatureHeader = request.headers.get("zitadel-signature");
-    if (!signatureHeader) {
-      return new Response("Missing signature", { status: 400 });
-    }
-
-    const rawBody = await request.text();
-    const isValid = await verifySignature(
-      signatureHeader,
-      rawBody,
-      env.SIGNING_KEY,
-    );
-    if (!isValid) {
-      console.warn("Rejected request with invalid or expired signature");
-      return new Response("Invalid signature", { status: 400 });
+    const rawBody = (await c.req.text()).trim();
+    if (!rawBody) {
+      return c.text("Missing JWS body", 400);
     }
 
     let payload;
     try {
-      payload = JSON.parse(rawBody);
-    } catch {
-      return new Response("Invalid JSON body", { status: 400 });
+      const resolvedKeySet = keySet ?? getRemoteJWKSet(env.ZITADEL_ISSUER);
+      payload = await verifyJwsPayload(rawBody, resolvedKeySet);
+    } catch (err) {
+      if (
+        err instanceof errors.JWKSTimeout ||
+        !(err instanceof errors.JOSEError)
+      ) {
+        console.error("Failed to fetch or verify against Zitadel JWKS", err);
+        return c.text("Upstream JWKS error", 502);
+      }
+      console.warn(
+        "Rejected request with invalid JWS",
+        err.code ?? err.message,
+      );
+      return c.text("Invalid JWS", 400);
     }
 
-    return jsonResponse(buildPreUserinfoResponse(payload, env));
-  },
-};
+    return c.json(buildPreUserinfoResponse(payload, env));
+  });
 
-export async function verifySignature(
-  signatureHeader,
-  rawBody,
-  signingKey,
-  nowSeconds = Math.floor(Date.now() / 1000),
-) {
-  if (typeof signatureHeader !== "string" || !signingKey) {
-    return false;
+  app.all("/", (c) => c.text("Method not allowed", 405));
+
+  return app;
+}
+
+export async function verifyJwsPayload(jws, keySet) {
+  const { payload: payloadBytes } = await compactVerify(jws, keySet, {
+    algorithms: ALLOWED_ALGORITHMS,
+  });
+
+  let parsed;
+  try {
+    parsed = JSON.parse(new TextDecoder().decode(payloadBytes));
+  } catch {
+    throw new errors.JWSInvalid("JWS payload must be a JSON object");
   }
 
-  let timestamp = null;
-  const signatures = [];
-
-  for (const part of signatureHeader.split(",")) {
-    const trimmed = part.trim();
-    const eqIndex = trimmed.indexOf("=");
-    if (eqIndex <= 0) {
-      continue;
-    }
-    const key = trimmed.slice(0, eqIndex);
-    const value = trimmed.slice(eqIndex + 1);
-    if (key === "t") {
-      timestamp = value;
-    } else if (key === "v1" && HEX_SHA256_RE.test(value)) {
-      signatures.push(value);
-    }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new errors.JWSInvalid("JWS payload must be a JSON object");
   }
 
-  if (!timestamp || !DIGITS_RE.test(timestamp) || signatures.length === 0) {
-    return false;
-  }
-
-  const timestampSeconds = Number(timestamp);
-  if (
-    !Number.isSafeInteger(timestampSeconds) ||
-    Math.abs(nowSeconds - timestampSeconds) > MAX_SIGNATURE_AGE_SECONDS
-  ) {
-    return false;
-  }
-
-  const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(signingKey),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const sigBuffer = await crypto.subtle.sign(
-    "HMAC",
-    key,
-    encoder.encode(`${timestamp}.${rawBody}`),
-  );
-  const expectedBytes = new Uint8Array(sigBuffer);
-
-  let matched = false;
-  for (const candidate of signatures) {
-    if (constantTimeEqual(expectedBytes, hexToBytes(candidate))) {
-      matched = true;
-    }
-  }
-  return matched;
+  return parsed;
 }
 
 export function buildPreUserinfoResponse(payload, env) {
   const clientId =
     payload?.application?.client_id ?? payload?.application?.clientId;
-  if (payload?.org?.id !== env.ORG_ID || clientId !== env.HYDRA_CLIENT_ID) {
+  if (
+    payload?.function !== EXPECTED_FUNCTION ||
+    payload?.org?.id !== env.ORG_ID ||
+    clientId !== env.HYDRA_CLIENT_ID
+  ) {
     return { append_claims: [] };
   }
 
@@ -153,31 +128,17 @@ export function buildPreUserinfoResponse(payload, env) {
   };
 }
 
-function jsonResponse(body, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-}
-
-function constantTimeEqual(a, b) {
-  if (a.length !== b.length) {
-    return false;
+function getRemoteJWKSet(issuer) {
+  const jwksUrl = new URL("/oauth/v2/keys", issuer);
+  const cacheKey = jwksUrl.toString();
+  let keySet = jwksCache.get(cacheKey);
+  if (!keySet) {
+    keySet = createRemoteJWKSet(jwksUrl, {
+      cooldownDuration: JWKS_COOLDOWN_MS,
+      cacheMaxAge: JWKS_CACHE_MAX_AGE_MS,
+      timeoutDuration: JWKS_TIMEOUT_MS,
+    });
+    jwksCache.set(cacheKey, keySet);
   }
-  if (typeof crypto?.subtle?.timingSafeEqual === "function") {
-    return crypto.subtle.timingSafeEqual(a, b);
-  }
-  let diff = 0;
-  for (let i = 0; i < a.length; i += 1) {
-    diff |= a[i] ^ b[i];
-  }
-  return diff === 0;
-}
-
-function hexToBytes(hex) {
-  const bytes = new Uint8Array(new ArrayBuffer(hex.length / 2));
-  for (let i = 0; i < bytes.length; i += 1) {
-    bytes[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-  }
-  return bytes;
+  return keySet;
 }

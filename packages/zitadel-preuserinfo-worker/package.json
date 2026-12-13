@@ -1,0 +1,10 @@
+{
+  "name": "zitadel-preuserinfo-worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "hono": "^4",
+    "jose": "^6"
+  }
+}
