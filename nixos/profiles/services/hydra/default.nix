@@ -193,5 +193,25 @@
         restartUnits = [ "hydra-server.service" ];
       };
     }
+
+    # oidc
+    {
+      services.hydra.extraConfig = ''
+        <oidc>
+          <provider zitadel>
+            display_name = Zitadel
+            discovery_url = ${config.lib.self.data.zitadel_issuer}/.well-known/openid-configuration
+            client_id = ${config.lib.self.data.zitadel_hydra_client_id}
+            client_secret_file = ${config.sops.secrets."zitadel_hydra_client_secret".path}
+          </provider>
+        </oidc>
+      '';
+      sops.secrets."zitadel_hydra_client_secret" = {
+        terraformOutput.enable = true;
+        group = "hydra";
+        mode = "440";
+        restartUnits = [ "hydra-server.service" ];
+      };
+    }
   ];
 }
