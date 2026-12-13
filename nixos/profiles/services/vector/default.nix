@@ -128,9 +128,45 @@ in
               current_boot_only = true;
             };
 
+            transforms.journald_remap = {
+              type = "remap";
+              inputs = [ "journald" ];
+              source = ''
+                if is_string(.message) {
+                  .message = strip_ansi_escape_codes!(.message)
+                }
+
+                prio = to_string(.PRIORITY) ?? ""
+                if prio == "0" || prio == "1" || prio == "2" {
+                  .level = "critical"
+                } else if prio == "3" {
+                  .level = "error"
+                } else if prio == "4" {
+                  .level = "warning"
+                } else if prio == "5" || prio == "6" {
+                  .level = "info"
+                } else if prio == "7" {
+                  .level = "debug"
+                }
+
+                del(.__CURSOR)
+                del(.__MONOTONIC_TIMESTAMP)
+                del(.__REALTIME_TIMESTAMP)
+                del(.__SEQNUM)
+                del(.__SEQNUM_ID)
+                del(._MACHINE_ID)
+                del(._STREAM_ID)
+                del(._CAP_EFFECTIVE)
+                del(._RUNTIME_SCOPE)
+                del(._SOURCE_REALTIME_TIMESTAMP)
+                del(._SYSTEMD_CGROUP)
+                del(.source_type)
+              '';
+            };
+
             sinks.victorialogs = {
               type = "http";
-              inputs = [ "journald" ];
+              inputs = [ "journald_remap" ];
               uri = "https://victorialogs.ts.li7g.com/insert/jsonline";
               compression = "gzip";
               encoding.codec = "json";
@@ -141,7 +177,7 @@ in
               };
               healthcheck.enabled = false;
               request.headers = {
-                VL-Stream-Fields = "host,_SYSTEMD_UNIT,_SYSTEMD_USER_UNIT";
+                VL-Stream-Fields = "host,_SYSTEMD_UNIT,_SYSTEMD_USER_UNIT,_TRANSPORT";
                 VL-Msg-Field = "message";
                 VL-Time-Field = "timestamp";
               };

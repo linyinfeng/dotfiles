@@ -66,6 +66,25 @@ resource "grafana_data_source" "victorialogs" {
     Authorization = "Bearer ${local.victorialogs_read_token}"
   }
 
+  # TODO(2027-03-13): Remove logLevelRules once all pre-level logs expire
+  # past VictoriaLogs's 90d retention period; Grafana natively detects the
+  # `level` field emitted by Vector.
+  json_data_encoded = jsonencode({
+    logLevelRules = [
+      { field = "level", operator = "equals", value = "critical", level = "critical", enabled = true },
+      { field = "level", operator = "equals", value = "error", level = "error", enabled = true },
+      { field = "level", operator = "equals", value = "warning", level = "warning", enabled = true },
+      { field = "level", operator = "equals", value = "info", level = "info", enabled = true },
+      { field = "level", operator = "equals", value = "debug", level = "debug", enabled = true },
+      { field = "level", operator = "equals", value = "trace", level = "trace", enabled = true },
+      { field = "PRIORITY", operator = "regex", value = "^[012]$", level = "critical", enabled = true },
+      { field = "PRIORITY", operator = "equals", value = "3", level = "error", enabled = true },
+      { field = "PRIORITY", operator = "equals", value = "4", level = "warning", enabled = true },
+      { field = "PRIORITY", operator = "regex", value = "^[56]$", level = "info", enabled = true },
+      { field = "PRIORITY", operator = "equals", value = "7", level = "debug", enabled = true },
+    ]
+  })
+
   depends_on = [grafana_cloud_plugin_installation.victorialogs]
 }
 
