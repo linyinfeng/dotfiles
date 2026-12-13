@@ -272,74 +272,160 @@ lib.mkMerge [
   }
 
   # mautrix-telegram
-  # disabled due to broken
-  (lib.mkIf false {
-    services.mautrix-telegram = {
-      enable = true;
-      registerToSynapse = false; # manual registration for flexible deployment
-      environmentFile = config.sops.templates."mautrix-telegram-config".path;
-      serviceDependencies = [ "matrix-synapse.service" ];
-      settings = {
-        homeserver = {
-          address = "http://127.0.0.1:${toString config.ports.matrix}";
-          domain = "li7g.com";
-        };
-        appservice = {
-          id = "telegram";
-          address = "http://127.0.0.1:${toString config.ports.mautrix-telegram-appservice}";
-          database = "postgres:///mautrix-telegram?host=/run/postgresql";
-          hostname = "127.0.0.1";
-          port = config.ports.mautrix-telegram-appservice;
-          provisioning.enabled = false;
-        };
-        bridge = {
-          public_portals = true;
-          delivery_error_reports = true;
-          animated_sticker = {
-            target = "webp"; # require ffmpeg in path
-            convert_from_webm = true;
-          };
-          permissions = {
-            "*" = "relaybot";
-            "@yinfeng:li7g.com" = "admin";
-          };
-          encryption = {
-            allow = true;
-          };
-        };
-        telegram = {
+  {
+    users.users.mautrix-telegram = {
+      isSystemUser = true;
+      group = "mautrix-telegram";
+      home = "/var/lib/mautrix-telegram";
+      description = "Mautrix-Telegram bridge user";
+    };
+    users.groups.mautrix-telegram = { };
+
+    sops.templates."mautrix-telegram-config.yaml" = {
+      owner = "mautrix-telegram";
+      mode = "0400";
+      content = builtins.toJSON {
+        network = {
           # app id and hash from Fedora telegram-desktop
           api_id = 611335;
           api_hash = "d524b414d21f4d37f08684c1df41ac9c";
           device_info = {
+            device_model = "mautrix-telegram";
             app_version = pkgs.telegram-desktop.version;
           };
+          animated_sticker = {
+            target = "webp"; # requires ffmpeg + lottieconverter in PATH
+            convert_from_webm = true;
+          };
+          displayname_template = "{{ if .Deleted }}Deleted account {{ .UserID }}{{ else }}{{ .FullName }}{{ end }}";
+        };
+        bridge = {
+          command_prefix = "!tg";
+          relay = {
+            enabled = true;
+            admin_only = true;
+          };
+          permissions = {
+            "*" = "relay";
+            "@yinfeng:li7g.com" = "admin";
+          };
+        };
+        database = {
+          type = "postgres";
+          uri = "postgres:///mautrix-telegram?host=/run/postgresql";
+        };
+        homeserver = {
+          address = "http://127.0.0.1:${toString config.ports.matrix}";
+          domain = "li7g.com";
+          software = "standard";
+        };
+        appservice = {
+          address = "http://127.0.0.1:${toString config.ports.mautrix-telegram-appservice}";
+          hostname = "127.0.0.1";
+          port = config.ports.mautrix-telegram-appservice;
+          id = "telegram";
+          bot = {
+            username = "telegrambot";
+            displayname = "Telegram Bridge Bot";
+          };
+          ephemeral_events = true;
+          as_token = config.sops.placeholder."mautrix_telegram_appservice_as_token";
+          hs_token = config.sops.placeholder."mautrix_telegram_appservice_hs_token";
+          username_template = "telegram_{{.}}";
+        };
+        matrix = {
+          message_error_notices = true;
+        };
+        provisioning = {
+          shared_secret = "disable";
+        };
+        public_media = {
+          enabled = false;
+          signing_key = "";
+        };
+        direct_media = {
+          enabled = false;
+          server_key = "";
+        };
+        double_puppet = {
+          servers = { };
+          secrets = { };
+        };
+        encryption = {
+          allow = true;
+          default = false;
+          require = false;
+          appservice = false;
+          msc4190 = true;
+          pickle_key = config.sops.placeholder."mautrix_telegram_pickle_key";
         };
         logging = {
-          loggers = {
-            mau.level = "WARNING";
-            telethon.level = "WARNING";
-          };
+          min_level = "info";
+          writers = [
+            {
+              type = "stdout";
+              format = "pretty-colored";
+              time_format = " ";
+            }
+          ];
         };
       };
     };
 
+    # TODO replace custom unit once nixpkgs migrates services.mautrix-telegram (or services.mautrix.bridges) to Go bridgev2
     systemd.services.mautrix-telegram = {
-      path = with pkgs; [
-        ffmpeg-full # for animated sticker conversion
+      description = "Mautrix-Telegram, a Matrix-Telegram hybrid puppeting/relaybot bridge";
+      wantedBy = [ "multi-user.target" ];
+      wants = [
+        "network-online.target"
+        "matrix-synapse.service"
       ];
-      restartTriggers = [ config.sops.templates."mautrix-telegram-config".file ];
-    };
+      after = [
+        "network-online.target"
+        "postgresql.service"
+        "matrix-synapse.service"
+      ];
+      requires = [ "postgresql.service" ];
+      path = with pkgs; [
+        ffmpeg-full
+        lottieconverter
+      ];
+      restartTriggers = [ config.sops.templates."mautrix-telegram-config.yaml".file ];
+      serviceConfig = {
+        User = "mautrix-telegram";
+        Group = "mautrix-telegram";
+        Type = "simple";
+        StateDirectory = "mautrix-telegram";
+        WorkingDirectory = "/var/lib/mautrix-telegram";
+        ExecStart = lib.escapeShellArgs [
+          (lib.getExe pkgs.linyinfeng.mautrix-telegram)
+          "--config"
+          config.sops.templates."mautrix-telegram-config.yaml".path
+          "--no-update"
+        ];
+        Restart = "on-failure";
+        RestartSec = "30s";
 
-    sops.templates."mautrix-telegram-config".content = ''
-      MAUTRIX_TELEGRAM_APPSERVICE_AS_TOKEN=${
-        config.sops.placeholder."mautrix_telegram_appservice_as_token"
-      }
-      MAUTRIX_TELEGRAM_APPSERVICE_HS_TOKEN=${
-        config.sops.placeholder."mautrix_telegram_appservice_hs_token"
-      }
-      MAUTRIX_TELEGRAM_TELEGRAM_BOT_TOKEN=${config.sops.placeholder."telegram_bot_matrix_bridge"}
-    '';
+        LockPersonality = true;
+        NoNewPrivileges = true;
+        PrivateDevices = true;
+        PrivateTmp = true;
+        ProtectClock = true;
+        ProtectControlGroups = true;
+        ProtectHome = true;
+        ProtectHostname = true;
+        ProtectKernelLogs = true;
+        ProtectKernelModules = true;
+        ProtectKernelTunables = true;
+        ProtectSystem = "strict";
+        RestrictRealtime = true;
+        RestrictSUIDSGID = true;
+        SystemCallArchitectures = "native";
+        SystemCallErrorNumber = "EPERM";
+        SystemCallFilter = [ "@system-service" ];
+        UMask = "0077";
+      };
+    };
 
     services.matrix-synapse.settings.app_service_config_files = [
       config.sops.templates."mautrix-telegram-registration".path
@@ -351,29 +437,30 @@ lib.mkMerge [
       owner = "matrix-synapse";
       content = builtins.toJSON {
         id = "telegram";
-        url = "http://localhost:${toString config.ports.mautrix-telegram-appservice}";
+        url = "http://127.0.0.1:${toString config.ports.mautrix-telegram-appservice}";
         as_token = config.sops.placeholder."mautrix_telegram_appservice_as_token";
         hs_token = config.sops.placeholder."mautrix_telegram_appservice_hs_token";
         sender_localpart = "mautrix-telegram";
         rate_limited = false;
-        de.sorunome.msc2409.push_ephemeral = true;
-        push_ephemeral = true;
+        "de.sorunome.msc2409.push_ephemeral" = true;
+        receive_ephemeral = true;
+        "io.element.msc4190" = true;
         namespaces = {
           users = [
             {
               exclusive = true;
-              regex = "@telegram_.*:li7g\\.com";
+              regex = "^@telegram_.*:li7g\\.com$";
             }
             {
               exclusive = true;
-              regex = "@telegrambot:li7g\.com";
+              regex = "^@telegrambot:li7g\\.com$";
             }
           ];
           rooms = [ ];
           aliases = [
             {
               exclusive = true;
-              regex = "\\#telegram_.*:li7g\\.com";
+              regex = "^#telegram_.*:li7g\\.com$";
             }
           ];
         };
@@ -393,12 +480,11 @@ lib.mkMerge [
         "mautrix-telegram.service"
       ];
     };
-    sops.secrets."telegram_bot_matrix_bridge" = {
-      predefined.enable = true;
+    sops.secrets."mautrix_telegram_pickle_key" = {
+      terraformOutput.enable = true;
       restartUnits = [ "mautrix-telegram.service" ];
     };
 
-    systemd.services.mautrix-telegram.after = [ "postgresql.service" ];
     services.postgresql = {
       ensureDatabases = [ "mautrix-telegram" ];
       ensureUsers = [
@@ -408,7 +494,7 @@ lib.mkMerge [
         }
       ];
     };
-  })
+  }
 
   # njulug-bridge
   {
