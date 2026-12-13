@@ -65,7 +65,7 @@ in
   };
 
   virtualisation.oci-containers.containers.litellm = {
-    image = "ghcr.io/berriai/litellm:main-latest";
+    image = "ghcr.io/berriai/litellm:main-stable";
     labels."io.containers.autoupdate" = "registry";
     # the published port is forwarded to the container's bridge address, so the
     # container must not bind loopback; on the host only 127.0.0.1 is published
@@ -94,7 +94,7 @@ in
     requires = [ "litellm-db-password.service" ];
   };
 
-  # the packaged timer pulls a new :latest and recreates the container daily
+  # the packaged timer pulls a new :main-stable and recreates the container daily
   systemd.timers.podman-auto-update.wantedBy = [ "timers.target" ];
   systemd.services.podman-auto-update.environment = lib.mkIf config.networking.fw-proxy.enable config.networking.fw-proxy.environment;
 
