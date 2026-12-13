@@ -1,0 +1,95 @@
+Backport animated/undecodable WebP handling from mautrix/telegram main:
+- https://github.com/mautrix/telegram/pull/1167 (05679359: set ForceFile when sending files)
+- https://github.com/mautrix/telegram/pull/1169 (e3db62a4: send undecodable non-sticker WebP images as files)
+- https://github.com/mautrix/telegram/pull/1268 (50f5c1f8: skip ffmpeg re-encoding for image/webp stickers, fixes #1266)
+
+--- a/pkg/connector/handlematrix.go
++++ b/pkg/connector/handlematrix.go
+@@ -241,6 +241,7 @@
+ func (tc *TelegramClient) transferMediaToTelegram(ctx context.Context, content *event.MessageEventContent, sticker, forceRetry, forceDocument bool) (tg.InputMediaClass, error) {
+ 	var upload tg.InputFileClass
+ 	info := content.GetInfo()
++	forceFile := !sticker && (forceDocument || content.MsgType == event.MsgFile)
+ 	if sticker {
+ 		if origFile, err := tc.findOriginalStickerDocument(ctx, info.BridgedSticker, forceRetry); err != nil {
+ 			zerolog.Ctx(ctx).Err(err).Msg("Failed to find original sticker document, falling back to reupload")
+@@ -251,7 +252,9 @@
+ 	filename := content.GetFileName()
+ 	err := tc.main.Bridge.Bot.DownloadMediaToFile(ctx, content.URL, content.File, false, func(f *os.File) (err error) {
+ 		uploadFilename := f.Name()
+-		if sticker && (info.MimeType == "image/png" || info.MimeType == "image/jpeg") {
++		if sticker && (info.MimeType == "image/webp" || info.MimeType == "video/webm" || info.MimeType == "application/x-tgsticker") {
++			// no conversion necessary
++		} else if sticker && (info.MimeType == "image/png" || info.MimeType == "image/jpeg") {
+ 			tempFile, err := os.CreateTemp("", "telegram-sticker-*.webp")
+ 			if err != nil {
+ 				return err
+@@ -274,7 +277,7 @@
+ 			}
+ 			defer os.Remove(uploadFilename)
+ 			info.MimeType = "application/x-tgsticker"
+-		} else if sticker && (info.MimeType != "video/webm" && info.MimeType != "application/x-tgsticker") {
++		} else if sticker {
+ 			uploadFilename, err = ffmpeg.ConvertPath(ctx, uploadFilename, ".webp", []string{}, []string{}, false)
+ 			if err != nil {
+ 				return fmt.Errorf("%w: failed to convert sticker to webp: %w", bridgev2.ErrMediaConvertFailed, err)
+@@ -302,30 +305,34 @@
+ 				aspectRatio > 20 ||
+ 				cfg.Height+cfg.Width > 10000
+ 		}
+-		if forceDocument && content.MsgType == event.MsgImage && content.BeeperViewLimited != nil {
+-			return fmt.Errorf("%w: force_document not allowed", bridgev2.ErrUnsupportedViewLimitedType)
+-		}
+ 		if !forceDocument && content.MsgType == event.MsgImage && content.Info.MimeType == "image/webp" {
+ 			_, err = f.Seek(0, io.SeekStart)
+ 			if err != nil {
+ 				return err
+ 			}
+-			tempFile, err := os.CreateTemp("", "telegram-nonsticker-*.jpeg")
+-			if err != nil {
+-				return err
+-			}
+-			defer func() {
+-				_ = tempFile.Close()
+-				_ = os.Remove(tempFile.Name())
+-			}()
+ 			if img, _, err := image.Decode(f); err != nil {
+-				return fmt.Errorf("%w: failed to decode non-sticker webp image: %w", bridgev2.ErrMediaConvertFailed, err)
+-			} else if err := jpeg.Encode(tempFile, img, nil); err != nil {
+-				return fmt.Errorf("%w: failed to encode non-sticker jpeg image: %w", bridgev2.ErrMediaConvertFailed, err)
++				zerolog.Ctx(ctx).Debug().Err(err).Msg("Failed to decode non-sticker webp image, sending as file")
++				forceDocument = true
++				forceFile = true
++			} else {
++				tempFile, err := os.CreateTemp("", "telegram-nonsticker-*.jpeg")
++				if err != nil {
++					return err
++				}
++				defer func() {
++					_ = tempFile.Close()
++					_ = os.Remove(tempFile.Name())
++				}()
++				if err := jpeg.Encode(tempFile, img, nil); err != nil {
++					return fmt.Errorf("%w: failed to encode non-sticker jpeg image: %w", bridgev2.ErrMediaConvertFailed, err)
++				}
++				uploadFilename = tempFile.Name()
++				filename += ".jpg"
++				info.MimeType = "image/jpeg"
+ 			}
+-			uploadFilename = tempFile.Name()
+-			filename += ".jpg"
+-			info.MimeType = "image/jpeg"
++		}
++		if forceDocument && content.MsgType == event.MsgImage && content.BeeperViewLimited != nil {
++			return fmt.Errorf("%w: force_document not allowed", bridgev2.ErrUnsupportedViewLimitedType)
+ 		}
+ 		if sticker {
+ 			filename = "sticker" + exmime.ExtensionFromMimetype(info.MimeType)
+@@ -392,6 +399,7 @@
+ 
+ 	return &tg.InputMediaUploadedDocument{
+ 		File:       upload,
++		ForceFile:  forceFile,
+ 		MimeType:   cmp.Or(info.MimeType, "application/octet-stream"),
+ 		Attributes: attributes,
+ 	}, nil

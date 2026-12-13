@@ -55,5 +55,17 @@
         ../patches/zellij-terminal-follow-system-theme.patch
       ];
     });
+    # TODO drop once pkgs.linyinfeng.mautrix-telegram updates to >= v0.2612.0
+    # Backports upstream animated/undecodable WebP handling:
+    # - https://github.com/mautrix/telegram/pull/1167
+    # - https://github.com/mautrix/telegram/pull/1169
+    # - https://github.com/mautrix/telegram/pull/1268 (fixes #1266)
+    linyinfeng = prev.linyinfeng // {
+      mautrix-telegram = prev.linyinfeng.mautrix-telegram.overrideAttrs (old: {
+        patches = (old.patches or [ ]) ++ [
+          ../patches/mautrix-telegram-animated-webp.patch
+        ];
+      });
+    };
   })
 ]
