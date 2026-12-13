@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   pkgs,
   ...
@@ -360,7 +361,7 @@ in
           wlr-randr
         ];
         services.kanshi = {
-          enable = true;
+          enable = lib.mkDefault (config.services.kanshi.settings != [ ]);
         };
       }
 
