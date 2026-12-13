@@ -57,6 +57,15 @@ in
       UPDATE_AVATAR = true;
       REGISTER_EMAIL_CONFIRM = false;
     };
+    settings.mailer = {
+      ENABLED = true;
+      PROTOCOL = "smtp+starttls";
+      SMTP_ADDR = "smtp.li7g.com";
+      SMTP_PORT = config.ports.smtp-starttls;
+      USER = "git@li7g.com";
+      FROM = "git@li7g.com";
+    };
+    secrets.mailer.PASSWD = config.sops.secrets."mail_password".path;
     database = {
       type = "postgres";
       createDatabase = true;
@@ -64,6 +73,11 @@ in
       name = "forgejo";
       socket = "/run/postgresql";
     };
+  };
+
+  sops.secrets."mail_password" = {
+    terraformOutput.enable = true;
+    restartUnits = [ "forgejo.service" ];
   };
 
   sops.secrets."zitadel_forgejo_client_secret" = {

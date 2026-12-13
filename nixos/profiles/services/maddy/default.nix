@@ -140,6 +140,7 @@
 
     # accounts
     services.maddy-init.accounts = [
+      "git@li7g.com"
       "hydra@li7g.com"
       "vault@li7g.com"
       "smartd@li7g.com"
@@ -159,21 +160,28 @@
       after = [ "maddy.service" ];
       serviceConfig = {
         User = "maddy";
+        Group = "maddy";
+        WorkingDirectory = "/var/lib/maddy";
         Type = "oneshot";
         RemainAfterExit = true;
-        LoadCredential = [ "password:${config.sops.secrets."mail_password".path}" ];
+        LoadCredential = [
+          "password:${config.sops.secrets."mail_password".path}"
+          "dkim.key:${config.sops.secrets."dkim_private_pem".path}"
+        ];
       };
       path = [ pkgs.maddy ];
       script = ''
+        set -euo pipefail
         PASSWORD_FILE="$CREDENTIALS_DIRECTORY/password"
+        EXISTING_USERS="$(maddyctl creds list)"
         function add_user {
           USER="$1"
-          if [[ $(maddyctl creds list)  == *"$1"* ]]; then
+          if [[ $'\n'"$EXISTING_USERS"$'\n' == *$'\n'"$USER"$'\n'* ]]; then
             echo "user '$USER' already exists, updating password..."
-            cat "$PASSWORD_FILE" | maddyctl creds password "$USER"
+            maddyctl creds password "$USER" < "$PASSWORD_FILE"
             echo "password of '$USER' changed"
           else
-            cat "$PASSWORD_FILE" | maddyctl creds create "$USER"
+            maddyctl creds create "$USER" < "$PASSWORD_FILE"
             echo "user '$USER' added"
           fi
         }
