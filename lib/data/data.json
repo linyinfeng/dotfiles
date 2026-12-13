@@ -262,7 +262,8 @@
   },
   "tailscale_hosts_json": "[\"hkg0\",\"mtl0\",\"nuc\",\"ostrich\",\"parrot\",\"sparrow\",\"toucan\",\"xps8930\"]",
   "tailscale_tailnet_domain": "bunny-mountain.ts.net",
-  "zitadel_grafana_client_id": "403212362519230774",
+  "zitadel_grafana_client_id": "403767155860055361",
+  "zitadel_hydra_client_id": "403765625291307627",
   "zitadel_incus_client_id": "399722494140978289",
   "zitadel_incus_project_id": "399722493402702763",
   "zitadel_incus_server_config": {
@@ -276,7 +277,7 @@
   },
   "zitadel_issuer": "https://yinfeng-fsgmya.us1.zitadel.cloud",
   "zitadel_mas_client_id": "401766399703283526",
-  "zitadel_personal_oidc_client_id": "400261146139011276",
+  "zitadel_personal_oidc_client_id": "403767155860120897",
   "zitadel_synapse_client_id": "394607060265841364",
   "hosts": {
     "hkg0": {
