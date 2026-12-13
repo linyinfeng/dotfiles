@@ -277,12 +277,6 @@ in
             proxy_pass $hydra_queue_runner;
           }
         '';
-        virtualHosts."nuc.*" = {
-          serverAliases = [ "nuc-proxy.*" ];
-          locations."/" = {
-            root = ./_www;
-          };
-        };
       };
       networking.firewall.allowedTCPPorts = with config.ports; [
         http-alternative

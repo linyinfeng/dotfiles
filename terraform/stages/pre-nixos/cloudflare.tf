@@ -144,7 +144,6 @@ locals {
     matrix          = { on = "mtl0", proxy = true }
     matrix-auth     = { on = "mtl0", proxy = true }
     mc              = { on = "nuc", proxy = false }
-    nuc-proxy       = { on = "hkg0", proxy = true }
     oranc           = { on = "mtl0", proxy = true }
     pb              = { on = "mtl0", proxy = true }
     pgp-public-key  = { on = "mtl0", proxy = true }

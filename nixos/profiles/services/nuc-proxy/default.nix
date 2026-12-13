@@ -59,7 +59,6 @@ let
       };
     };
   virtualHosts = {
-    "nuc-proxy.*" = mkProxy { };
     "hydra-proxy.*" = mkProxy { };
     "hermes-proxy.li7g.com" = mkProxy {
       proxyWebsockets = true;
