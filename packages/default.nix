@@ -15,5 +15,6 @@ lib.makeScope newScope (
     fake-secrets = callPackage ./fake-secrets.nix { };
     make-fake-secrets = callPackage ./make-fake-secrets { };
     maintain = callPackage ./maintain { };
+    zitadel-preuserinfo-worker = callPackage ./zitadel-preuserinfo-worker { };
   }
 )
