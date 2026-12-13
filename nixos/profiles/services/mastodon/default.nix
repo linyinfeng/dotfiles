@@ -55,7 +55,9 @@ lib.mkMerge [
         S3_ALIAS_HOST = "b2.li7g.com/file/${config.lib.self.data.b2_mastodon_media_bucket_name}";
       };
       extraEnvFiles = [ config.sops.templates."mastodon-extra-env".path ];
-      streamingProcesses = config.system.nproc - 1;
+      webProcesses = 0;
+      sidekiqThreads = 5;
+      streamingProcesses = 1;
     };
     users.users.${config.services.mastodon.user}.shell = pkgs.bash;
     systemd.services.mastodon-init-dirs.serviceConfig.LoadCredential = [
@@ -102,7 +104,7 @@ lib.mkMerge [
         proxyWebsockets = true;
       };
       locations."/api/v1/streaming/" = {
-        proxyPass = "http://unix:/run/mastodon-streaming/streaming.socket";
+        proxyPass = "http://unix:/run/mastodon-streaming/streaming-1.socket";
         proxyWebsockets = true;
       };
     };
