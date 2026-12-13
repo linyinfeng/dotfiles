@@ -88,6 +88,9 @@ resource "zitadel_action_target" "preuserinfo" {
   timeout            = "5s"
   interrupt_on_error = false
 
+  # Zitadel resolves the endpoint hostname via DNS when creating the target
+  # and rejects unresolved names with Errors.Target.DeniedURL; on a fresh
+  # bootstrap, wait for custom-domain DNS propagation (re-run apply if raced).
   depends_on = [cloudflare_workers_custom_domain.zitadel_preuserinfo]
 }
 
