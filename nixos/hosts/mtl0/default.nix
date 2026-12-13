@@ -42,7 +42,6 @@ in
           maddy.enable = true;
           mastodon.enable = true;
           matrix.enable = true;
-          nuc-proxy.enable = true;
           oranc.enable = true;
           pastebin.enable = true;
           pgp-public-key-web.enable = true;
@@ -57,11 +56,6 @@ in
         virtualization.podman.enable = true;
       };
       # keep-sorted end
-
-      services.nuc-proxy.virtualHosts = [
-        "hermes-proxy.li7g.com"
-        "nuc-proxy.*"
-      ];
     }
 
     {

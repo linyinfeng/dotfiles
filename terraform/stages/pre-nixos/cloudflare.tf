@@ -130,7 +130,7 @@ locals {
     garage-admin    = { on = "toucan", proxy = true }
     git             = { on = "nuc", proxy = false }
     hermes          = { on = "nuc", proxy = false }
-    hermes-proxy    = { on = "mtl0", proxy = true }
+    hermes-proxy    = { on = "hkg0", proxy = true }
     hledger         = { on = "mtl0", proxy = true }
     home-assistant  = { on = "nuc", proxy = false }
     http-test       = { on = "mtl0", proxy = true }
@@ -144,7 +144,7 @@ locals {
     matrix          = { on = "mtl0", proxy = true }
     matrix-auth     = { on = "mtl0", proxy = true }
     mc              = { on = "nuc", proxy = false }
-    nuc-proxy       = { on = "mtl0", proxy = true }
+    nuc-proxy       = { on = "hkg0", proxy = true }
     oranc           = { on = "mtl0", proxy = true }
     pb              = { on = "mtl0", proxy = true }
     pgp-public-key  = { on = "mtl0", proxy = true }

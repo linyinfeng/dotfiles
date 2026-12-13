@@ -17,7 +17,11 @@
         suites.overseaServer.enable = true;
       };
 
-      services.nuc-proxy.virtualHosts = [ "hydra-proxy.*" ];
+      services.nuc-proxy.virtualHosts = [
+        "hermes-proxy.li7g.com"
+        "hydra-proxy.*"
+        "nuc-proxy.*"
+      ];
 
       environment.global-persistence = {
         enable = true;
