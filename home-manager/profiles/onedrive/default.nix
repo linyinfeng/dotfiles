@@ -24,9 +24,13 @@ lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
       "systemd/user/default.target.wants/onedrive.service".source =
         "${config.programs.onedrive.package}/share/systemd/user/onedrive.service";
 
-      "systemd/user/onedrive.service.d/condition.conf".text = ''
+      "systemd/user/onedrive.service.d/override.conf".text = ''
         [Unit]
         ConditionPathExists=%h/.config/onedrive/refresh_token
+        # Upstream runs `ExecStartPre=sleep 15` + `RestartSec=3` (~20s/cycle),
+        # which exceeds systemd's default 10s StartLimitIntervalSec and loops forever.
+        StartLimitIntervalSec=5min
+        StartLimitBurst=5
       '';
     }
 
