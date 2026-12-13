@@ -1,5 +1,6 @@
 { pkgs, ... }:
 let
+  # TODO: remove when upstream probe-rs udev rules use uaccess
   # Strip legacy plugdev group from upstream 69-probe-rs.rules and rely on
   # systemd's dynamic uaccess ACLs (TAG+="uaccess", evaluated by 73-seat-late.rules).
   probeRsUdevRules =
