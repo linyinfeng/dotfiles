@@ -9,18 +9,29 @@ import {
 import {
   buildPreUserinfoResponse,
   createApp,
+  parseClientRoleClaims,
   verifyJwsPayload,
 } from "./index.js";
 
 const ZITADEL_ISSUER = "https://zitadel.example.com";
 const ORG_ID = "org-111";
-const PROJECT_ID = "proj-hydra-222";
-const CLIENT_ID = "client-hydra-333";
+const HYDRA_PROJECT_ID = "proj-hydra-222";
+const HYDRA_CLIENT_ID = "client-hydra-333";
+const FORGEJO_PROJECT_ID = "proj-forgejo-444";
+const FORGEJO_CLIENT_ID = "client-forgejo-555";
 const env = {
   ZITADEL_ISSUER,
   ORG_ID,
-  HYDRA_PROJECT_ID: PROJECT_ID,
-  HYDRA_CLIENT_ID: CLIENT_ID,
+  CLIENT_ROLE_CLAIMS: JSON.stringify({
+    [HYDRA_CLIENT_ID]: {
+      project_id: HYDRA_PROJECT_ID,
+      claim_key: "hydra_roles",
+    },
+    [FORGEJO_CLIENT_ID]: {
+      project_id: FORGEJO_PROJECT_ID,
+      claim_key: "forgejo_roles",
+    },
+  }),
 };
 
 const rsaKey = await makeKeyPair("RS256", "kid-rsa-1");
@@ -30,16 +41,24 @@ const jwkSet = createLocalJWKSet({
 });
 const app = createApp(jwkSet);
 
-test("valid RS256 JWS and active grant return deduplicated hydra_roles", async () => {
+test("Hydra client receives deduplicated active hydra_roles only", async () => {
   const jws = await signPayload(
     {
       function: "function/preuserinfo",
       org: { id: ORG_ID },
-      application: { client_id: CLIENT_ID },
+      application: { client_id: HYDRA_CLIENT_ID },
       user_grants: [
-        { projectId: PROJECT_ID, state: 1, roles: ["admin", "admin", ""] },
-        { projectId: "other-proj", state: 1, roles: ["superuser"] },
-        { projectId: PROJECT_ID, state: 2, roles: ["disabled-role"] },
+        {
+          projectId: HYDRA_PROJECT_ID,
+          state: 1,
+          roles: ["admin", "admin", ""],
+        },
+        { projectId: FORGEJO_PROJECT_ID, state: 1, roles: ["user"] },
+        {
+          projectId: HYDRA_PROJECT_ID,
+          state: 2,
+          roles: ["disabled-role"],
+        },
       ],
     },
     rsaKey,
@@ -51,15 +70,20 @@ test("valid RS256 JWS and active grant return deduplicated hydra_roles", async (
   });
 });
 
-test("valid ES256 JWS accepts snake_case project_id and USER_GRANT_STATE_ACTIVE", async () => {
+test("Forgejo client receives forgejo_roles from Forgejo grants only and accepts ES256", async () => {
   const jws = await signPayload(
     {
       function: "function/preuserinfo",
       org: { id: ORG_ID },
-      application: { client_id: CLIENT_ID },
+      application: { client_id: FORGEJO_CLIENT_ID },
       user_grants: [
         {
-          project_id: PROJECT_ID,
+          project_id: FORGEJO_PROJECT_ID,
+          state: "USER_GRANT_STATE_ACTIVE",
+          roles: ["admin", "user"],
+        },
+        {
+          project_id: HYDRA_PROJECT_ID,
           state: "USER_GRANT_STATE_ACTIVE",
           roles: ["eval-jobset"],
         },
@@ -70,16 +94,16 @@ test("valid ES256 JWS accepts snake_case project_id and USER_GRANT_STATE_ACTIVE"
   const res = await app.request("/", { method: "POST", body: jws }, env);
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), {
-    append_claims: [{ key: "hydra_roles", value: ["eval-jobset"] }],
+    append_claims: [{ key: "forgejo_roles", value: ["admin", "user"] }],
   });
 });
 
-test("matching org, client, and function with zero matching grants returns empty hydra_roles array", async () => {
+test("matching org, client, and function with zero matching grants returns empty claim array", async () => {
   const jws = await signPayload(
     {
       function: "function/preuserinfo",
       org: { id: ORG_ID },
-      application: { client_id: CLIENT_ID },
+      application: { client_id: HYDRA_CLIENT_ID },
       user_grants: [{ projectId: "other", roles: ["admin"] }],
     },
     rsaKey,
@@ -97,8 +121,8 @@ test("JWS without preuserinfo function claim is ignored to prevent token confusi
       iss: ZITADEL_ISSUER,
       sub: "user-123",
       org: { id: ORG_ID },
-      application: { client_id: CLIENT_ID },
-      user_grants: [{ projectId: PROJECT_ID, roles: ["admin"] }],
+      application: { client_id: HYDRA_CLIENT_ID },
+      user_grants: [{ projectId: HYDRA_PROJECT_ID, roles: ["admin"] }],
     },
     rsaKey,
   );
@@ -107,24 +131,30 @@ test("JWS without preuserinfo function claim is ignored to prevent token confusi
   assert.deepEqual(await res.json(), { append_claims: [] });
 });
 
-test("different org.id, client_id, or missing application leaves claims untouched", async () => {
+test("different org.id, unknown client_id, prototype keys, or missing application leave claims untouched", async () => {
   for (const payload of [
     {
       function: "function/preuserinfo",
       org: { id: "other-org" },
-      application: { client_id: CLIENT_ID },
-      user_grants: [{ projectId: PROJECT_ID, roles: ["admin"] }],
+      application: { client_id: HYDRA_CLIENT_ID },
+      user_grants: [{ projectId: HYDRA_PROJECT_ID, roles: ["admin"] }],
     },
     {
       function: "function/preuserinfo",
       org: { id: ORG_ID },
       application: { client_id: "other-client" },
-      user_grants: [{ projectId: PROJECT_ID, roles: ["admin"] }],
+      user_grants: [{ projectId: HYDRA_PROJECT_ID, roles: ["admin"] }],
     },
     {
       function: "function/preuserinfo",
       org: { id: ORG_ID },
-      user_grants: [{ projectId: PROJECT_ID, roles: ["admin"] }],
+      application: { client_id: "toString" },
+      user_grants: [{ projectId: HYDRA_PROJECT_ID, roles: ["admin"] }],
+    },
+    {
+      function: "function/preuserinfo",
+      org: { id: ORG_ID },
+      user_grants: [{ projectId: HYDRA_PROJECT_ID, roles: ["admin"] }],
     },
   ]) {
     const jws = await signPayload(payload, rsaKey);
@@ -197,19 +227,33 @@ test("empty body and non-JSON signed payload return 400", async () => {
   assert.equal(nonJsonRes.status, 400);
 });
 
-test("rejects wrong path, wrong method, missing env, and upstream JWKS failures", async () => {
+test("rejects wrong path, wrong method, missing/malformed env, and upstream JWKS failures", async () => {
   const r404 = await app.request("/other", { method: "POST" }, env);
   assert.equal(r404.status, 404);
 
   const r405 = await app.request("/", { method: "GET" }, env);
   assert.equal(r405.status, 405);
 
-  const r500 = await app.request(
-    "/",
-    { method: "POST" },
-    { ZITADEL_ISSUER, ORG_ID, HYDRA_PROJECT_ID: PROJECT_ID },
-  );
-  assert.equal(r500.status, 500);
+  for (const badEnv of [
+    { ZITADEL_ISSUER, ORG_ID },
+    { ZITADEL_ISSUER, ORG_ID, CLIENT_ROLE_CLAIMS: "{not-json" },
+    { ZITADEL_ISSUER, ORG_ID, CLIENT_ROLE_CLAIMS: "[]" },
+    {
+      ZITADEL_ISSUER,
+      ORG_ID,
+      CLIENT_ROLE_CLAIMS: JSON.stringify({ c1: { project_id: "p1" } }),
+    },
+    {
+      ZITADEL_ISSUER,
+      ORG_ID,
+      CLIENT_ROLE_CLAIMS: JSON.stringify({
+        c1: { project_id: "", claim_key: "roles" },
+      }),
+    },
+  ]) {
+    const r500 = await app.request("/", { method: "POST" }, badEnv);
+    assert.equal(r500.status, 500);
+  }
 
   const jws = await signPayload({ function: "function/preuserinfo" }, rsaKey);
   const failingApp = createApp(async () => {
@@ -223,14 +267,20 @@ test("rejects wrong path, wrong method, missing env, and upstream JWKS failures"
   assert.equal(r502.status, 502);
 });
 
-test("verifyJwsPayload and buildPreUserinfoResponse helpers", async () => {
+test("verifyJwsPayload, parseClientRoleClaims, and buildPreUserinfoResponse helpers", async () => {
   const payload = {
     function: "function/preuserinfo",
     org: { id: ORG_ID },
-    application: { client_id: CLIENT_ID },
+    application: { client_id: HYDRA_CLIENT_ID },
   };
   const jws = await signPayload(payload, rsaKey);
   assert.deepEqual(await verifyJwsPayload(jws, jwkSet), payload);
+  assert.deepEqual(
+    parseClientRoleClaims({ c1: { project_id: "p1", claim_key: "r1" } }),
+    {
+      c1: { project_id: "p1", claim_key: "r1" },
+    },
+  );
   assert.deepEqual(buildPreUserinfoResponse(payload, env), {
     append_claims: [{ key: "hydra_roles", value: [] }],
   });

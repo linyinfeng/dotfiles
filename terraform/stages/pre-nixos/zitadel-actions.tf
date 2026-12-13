@@ -45,14 +45,18 @@ resource "cloudflare_worker_version" "zitadel_preuserinfo" {
       text = one(data.zitadel_organizations.li7g.ids)
     },
     {
-      name = "HYDRA_PROJECT_ID"
+      name = "CLIENT_ROLE_CLAIMS"
       type = "plain_text"
-      text = zitadel_project.hydra.id
-    },
-    {
-      name = "HYDRA_CLIENT_ID"
-      type = "plain_text"
-      text = nonsensitive(zitadel_application_oidc.hydra.client_id)
+      text = jsonencode({
+        (nonsensitive(zitadel_application_oidc.hydra.client_id)) = {
+          project_id = zitadel_project.hydra.id
+          claim_key  = "hydra_roles"
+        }
+        (nonsensitive(zitadel_application_oidc.forgejo.client_id)) = {
+          project_id = zitadel_project.forgejo.id
+          claim_key  = "forgejo_roles"
+        }
+      })
     },
   ]
 

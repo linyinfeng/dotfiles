@@ -23,12 +23,8 @@ export function createApp(keySet) {
 
   app.post("/", async (c) => {
     const env = c.env;
-    if (
-      !env?.ZITADEL_ISSUER ||
-      !env?.ORG_ID ||
-      !env?.HYDRA_PROJECT_ID ||
-      !env?.HYDRA_CLIENT_ID
-    ) {
+    const clientRoleClaims = parseClientRoleClaims(env?.CLIENT_ROLE_CLAIMS);
+    if (!env?.ZITADEL_ISSUER || !env?.ORG_ID || !clientRoleClaims) {
       console.error("Missing required Worker environment configuration");
       return c.text("Missing configuration", 500);
     }
@@ -57,7 +53,7 @@ export function createApp(keySet) {
       return c.text("Invalid JWS", 400);
     }
 
-    return c.json(buildPreUserinfoResponse(payload, env));
+    return c.json(buildPreUserinfoResponse(payload, env, clientRoleClaims));
   });
 
   app.all("/", (c) => c.text("Method not allowed", 405));
@@ -84,17 +80,50 @@ export async function verifyJwsPayload(jws, keySet) {
   return parsed;
 }
 
-export function buildPreUserinfoResponse(payload, env) {
+export function parseClientRoleClaims(raw) {
+  let parsed = raw;
+  if (typeof raw === "string") {
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return null;
+  }
+  for (const entry of Object.values(parsed)) {
+    if (
+      !entry ||
+      typeof entry !== "object" ||
+      Array.isArray(entry) ||
+      typeof entry.project_id !== "string" ||
+      entry.project_id.length === 0 ||
+      typeof entry.claim_key !== "string" ||
+      entry.claim_key.length === 0
+    ) {
+      return null;
+    }
+  }
+  return parsed;
+}
+
+export function buildPreUserinfoResponse(payload, env, parsedClaims) {
+  const clientRoleClaims =
+    parsedClaims ?? parseClientRoleClaims(env?.CLIENT_ROLE_CLAIMS);
   const clientId =
     payload?.application?.client_id ?? payload?.application?.clientId;
   if (
+    !clientRoleClaims ||
     payload?.function !== EXPECTED_FUNCTION ||
-    payload?.org?.id !== env.ORG_ID ||
-    clientId !== env.HYDRA_CLIENT_ID
+    payload?.org?.id !== env?.ORG_ID ||
+    typeof clientId !== "string" ||
+    !Object.hasOwn(clientRoleClaims, clientId)
   ) {
     return { append_claims: [] };
   }
 
+  const entry = clientRoleClaims[clientId];
   const roles = new Set();
   const grants = Array.isArray(payload?.user_grants) ? payload.user_grants : [];
 
@@ -103,7 +132,7 @@ export function buildPreUserinfoResponse(payload, env) {
       continue;
     }
     const projectId = grant.projectId ?? grant.project_id;
-    if (projectId !== env.HYDRA_PROJECT_ID) {
+    if (projectId !== entry.project_id) {
       continue;
     }
     if (
@@ -124,7 +153,7 @@ export function buildPreUserinfoResponse(payload, env) {
   }
 
   return {
-    append_claims: [{ key: "hydra_roles", value: Array.from(roles) }],
+    append_claims: [{ key: entry.claim_key, value: Array.from(roles) }],
   };
 }
 
