@@ -304,9 +304,14 @@ lib.mkMerge [
           relay = {
             enabled = true;
             admin_only = true;
+            default_relays = [ "5455158082" ];
+          };
+          portal_create_filter = {
+            always_deny_from_login = [ "5455158082" ];
           };
           permissions = {
             "*" = "relay";
+            "@telegram-relay:li7g.com" = "user";
             "@yinfeng:li7g.com" = "admin";
           };
         };
@@ -357,6 +362,7 @@ lib.mkMerge [
           require = false;
           appservice = false;
           msc4190 = true;
+          self_sign = true;
           pickle_key = config.sops.placeholder."mautrix_telegram_pickle_key";
         };
         logging = {
