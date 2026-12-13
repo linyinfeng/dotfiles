@@ -8,6 +8,7 @@
     extraOptions = [
       "-retentionPeriod=90d"
       "-memory.allowedPercent=20"
+      "-inmemoryDataFlushInterval=1m"
     ];
   };
 

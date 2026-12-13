@@ -135,6 +135,10 @@ in
               compression = "gzip";
               encoding.codec = "json";
               framing.method = "newline_delimited";
+              batch = {
+                max_bytes = 2097152;
+                timeout_secs = 60;
+              };
               healthcheck.enabled = false;
               request.headers = {
                 VL-Stream-Fields = "host,_SYSTEMD_UNIT,_SYSTEMD_USER_UNIT";
