@@ -2,14 +2,10 @@
 {
   systemd.services.dotfiles-update-trigger = {
     script = ''
-      github_token="$(cat "$CREDENTIALS_DIRECTORY/token")"
-      curl_args=(--fail --silent --show-error
-                 --location
-                 --header "Accept: application/vnd.github+json"
-                 --header "Authorization: Bearer $github_token")
+      set -o pipefail
       current_sha="$(
-        curl "''${curl_args[@]}" https://api.github.com/repos/nixos/nixpkgs/branches/nixos-unstable | \
-        jq '.commit.sha' --raw-output)"
+        git ls-remote https://github.com/nixos/nixpkgs.git refs/heads/nixos-unstable | \
+        cut -f1)"
       if [[ ! "$current_sha" =~ ^[0-9a-f]{40}$ ]]; then
         echo "unexpected nixos-unstable head: $current_sha" >&2
         exit 1
@@ -18,7 +14,10 @@
       # the sha once GitHub accepted it
       if [ "$current_sha" != "$(cat current-sha 2>/dev/null || true)" ]; then
         echo "triggering update.yml..."
-        if ! curl "''${curl_args[@]}" \
+        github_token="$(cat "$CREDENTIALS_DIRECTORY/token")"
+        if ! curl --fail --silent --show-error --location \
+          --header "Accept: application/vnd.github+json" \
+          --header "Authorization: Bearer $github_token" \
           https://api.github.com/repos/linyinfeng/dotfiles/actions/workflows/update.yml/dispatches \
           --json '{ "ref": "main" }'; then
           echo "failed to dispatch update.yml" >&2
@@ -29,7 +28,7 @@
     '';
     path = with pkgs; [
       curl
-      jq
+      gitMinimal
     ];
     serviceConfig = {
       DynamicUser = true;
