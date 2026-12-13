@@ -68,5 +68,13 @@
         ];
       });
     };
+    # TODO drop once nixpkgs updates hydra past 0-unstable-2026-12-03 (includes
+    # NixOS/hydra#2118 / 747cfe9d adding require_nbf for OIDC providers like
+    # Zitadel that omit the nbf claim)
+    hydra = prev.hydra.overrideAttrs (old: {
+      patches = (old.patches or [ ]) ++ [
+        ../patches/hydra-optional-nbf.patch
+      ];
+    });
   })
 ]

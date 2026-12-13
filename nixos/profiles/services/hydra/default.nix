@@ -203,6 +203,7 @@
             discovery_url = ${config.lib.self.data.zitadel_issuer}/.well-known/openid-configuration
             client_id = ${config.lib.self.data.zitadel_hydra_client_id}
             client_secret_file = ${config.sops.secrets."zitadel_hydra_client_secret".path}
+            require_nbf = 0
           </provider>
         </oidc>
       '';
