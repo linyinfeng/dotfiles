@@ -1,30 +1,59 @@
-Backport animated/undecodable WebP handling from mautrix/telegram main:
-- https://github.com/mautrix/telegram/pull/1167 (05679359: set ForceFile when sending files)
-- https://github.com/mautrix/telegram/pull/1169 (e3db62a4: send undecodable non-sticker WebP images as files)
-- https://github.com/mautrix/telegram/pull/1268 (50f5c1f8: skip ffmpeg re-encoding for image/webp stickers, fixes #1266)
+Convert animated WebP images and stickers to Telegram-playable formats:
+- Non-sticker / relayed animated WebP images: transcode via ffmpeg to looping H.264 MP4 animations
+  (DocumentAttributeAnimated + DocumentAttributeVideo) with fallback to file upload (PR #1167 / #1169)
+- Animated WebP stickers: transcode via ffmpeg to video/webm video stickers, leaving static WebP unchanged
 
 --- a/pkg/connector/handlematrix.go
 +++ b/pkg/connector/handlematrix.go
-@@ -241,6 +241,7 @@
+@@ -241,6 +241,11 @@
  func (tc *TelegramClient) transferMediaToTelegram(ctx context.Context, content *event.MessageEventContent, sticker, forceRetry, forceDocument bool) (tg.InputMediaClass, error) {
  	var upload tg.InputFileClass
  	info := content.GetInfo()
 +	forceFile := !sticker && (forceDocument || content.MsgType == event.MsgFile)
++	var convertedToAnimatedMP4 bool
++	var cfgWidth, cfgHeight int
++	var animatedVideoWidth, animatedVideoHeight int
++	var animatedVideoDuration float64
  	if sticker {
  		if origFile, err := tc.findOriginalStickerDocument(ctx, info.BridgedSticker, forceRetry); err != nil {
  			zerolog.Ctx(ctx).Err(err).Msg("Failed to find original sticker document, falling back to reupload")
-@@ -251,7 +252,9 @@
+@@ -251,7 +256,34 @@
  	filename := content.GetFileName()
  	err := tc.main.Bridge.Bot.DownloadMediaToFile(ctx, content.URL, content.File, false, func(f *os.File) (err error) {
  		uploadFilename := f.Name()
 -		if sticker && (info.MimeType == "image/png" || info.MimeType == "image/jpeg") {
-+		if sticker && (info.MimeType == "image/webp" || info.MimeType == "video/webm" || info.MimeType == "application/x-tgsticker") {
++		if sticker && info.MimeType == "image/webp" {
++			if _, _, err := image.Decode(f); err != nil && ffmpeg.Supported() {
++				webmFilename, convErr := ffmpeg.ConvertPath(
++					ctx,
++					uploadFilename,
++					".webm",
++					nil,
++					[]string{
++						"-vf", "fps=fps='min(source_fps,30)',scale=512:512:force_original_aspect_ratio=decrease:flags=lanczos",
++						"-c:v", "libvpx-vp9",
++						"-pix_fmt", "yuva420p",
++						"-an",
++						"-t", "3",
++						"-f", "webm",
++					},
++					false,
++				)
++				if convErr == nil {
++					defer os.Remove(webmFilename)
++					uploadFilename = webmFilename
++					info.MimeType = "video/webm"
++				} else {
++					zerolog.Ctx(ctx).Warn().Err(convErr).AnErr("decode_err", err).Msg("Failed to convert animated webp sticker to webm, uploading original webp")
++				}
++			}
++		} else if sticker && (info.MimeType == "video/webm" || info.MimeType == "application/x-tgsticker") {
 +			// no conversion necessary
 +		} else if sticker && (info.MimeType == "image/png" || info.MimeType == "image/jpeg") {
  			tempFile, err := os.CreateTemp("", "telegram-sticker-*.webp")
  			if err != nil {
  				return err
-@@ -274,7 +277,7 @@
+@@ -274,7 +306,7 @@
  			}
  			defer os.Remove(uploadFilename)
  			info.MimeType = "application/x-tgsticker"
@@ -33,14 +62,23 @@ Backport animated/undecodable WebP handling from mautrix/telegram main:
  			uploadFilename, err = ffmpeg.ConvertPath(ctx, uploadFilename, ".webp", []string{}, []string{}, false)
  			if err != nil {
  				return fmt.Errorf("%w: failed to convert sticker to webp: %w", bridgev2.ErrMediaConvertFailed, err)
-@@ -302,30 +305,34 @@
+@@ -295,6 +327,7 @@
+ 			//
+ 			// We also have the image_as_file_pixels configuration threshold to
+ 			// prevent Telegram from compressing the file.
++			cfgWidth, cfgHeight = cfg.Width, cfg.Height
+ 			aspectRatio := float64(max(cfg.Height, cfg.Width)) / float64(min(cfg.Height, cfg.Width))
+ 			forceDocument = forceDocument ||
+ 				cfg.Height*cfg.Width > tc.main.Config.ImageAsFilePixels ||
+@@ -302,30 +335,91 @@
  				aspectRatio > 20 ||
  				cfg.Height+cfg.Width > 10000
  		}
 -		if forceDocument && content.MsgType == event.MsgImage && content.BeeperViewLimited != nil {
 -			return fmt.Errorf("%w: force_document not allowed", bridgev2.ErrUnsupportedViewLimitedType)
 -		}
- 		if !forceDocument && content.MsgType == event.MsgImage && content.Info.MimeType == "image/webp" {
+-		if !forceDocument && content.MsgType == event.MsgImage && content.Info.MimeType == "image/webp" {
++		if !forceDocument && content.MsgType == event.MsgImage && info.MimeType == "image/webp" {
  			_, err = f.Seek(0, io.SeekStart)
  			if err != nil {
  				return err
@@ -57,9 +95,66 @@ Backport animated/undecodable WebP handling from mautrix/telegram main:
 -				return fmt.Errorf("%w: failed to decode non-sticker webp image: %w", bridgev2.ErrMediaConvertFailed, err)
 -			} else if err := jpeg.Encode(tempFile, img, nil); err != nil {
 -				return fmt.Errorf("%w: failed to encode non-sticker jpeg image: %w", bridgev2.ErrMediaConvertFailed, err)
-+				zerolog.Ctx(ctx).Debug().Err(err).Msg("Failed to decode non-sticker webp image, sending as file")
-+				forceDocument = true
-+				forceFile = true
++				if ffmpeg.Supported() {
++					mp4Filename, convErr := ffmpeg.ConvertPath(
++						ctx,
++						uploadFilename,
++						".mp4",
++						nil,
++						[]string{
++							"-vf", "format=rgba,split[fg][bg];[bg]drawbox=c=white@1.0:t=fill:replace=1[bg];[bg][fg]overlay=shortest=1,scale=max(2\\,trunc(iw/2)*2):max(2\\,trunc(ih/2)*2)",
++							"-fps_mode", "vfr",
++							"-c:v", "libx264",
++							"-preset", "veryfast",
++							"-crf", "23",
++							"-pix_fmt", "yuv420p",
++							"-movflags", "+faststart",
++							"-an",
++						},
++						false,
++					)
++					if convErr == nil {
++						defer os.Remove(mp4Filename)
++						uploadFilename = mp4Filename
++						if !strings.HasSuffix(filename, ".mp4") {
++							filename += ".mp4"
++						}
++						info.MimeType = "video/mp4"
++						forceDocument = true
++						forceFile = false
++						convertedToAnimatedMP4 = true
++						animatedVideoWidth = max(2, (cmp.Or(info.Width, cfgWidth)/2)*2)
++						animatedVideoHeight = max(2, (cmp.Or(info.Height, cfgHeight)/2)*2)
++						if ffmpeg.ProbeSupported() {
++							if probe, probeErr := ffmpeg.Probe(ctx, mp4Filename); probeErr == nil {
++								if probe.Format != nil {
++									animatedVideoDuration = probe.Format.Duration
++								}
++								for _, stream := range probe.Streams {
++									if stream.CodecType == "video" && stream.Width > 0 && stream.Height > 0 {
++										animatedVideoWidth = stream.Width
++										animatedVideoHeight = stream.Height
++										break
++									}
++								}
++							}
++						}
++					} else {
++						zerolog.Ctx(ctx).Warn().Err(convErr).AnErr("decode_err", err).Msg("Failed to convert animated webp image to mp4, sending as file")
++						if !strings.HasSuffix(filename, ".webp") {
++							filename += ".webp"
++						}
++						forceDocument = true
++						forceFile = true
++					}
++				} else {
++					zerolog.Ctx(ctx).Debug().Err(err).Msg("Failed to decode non-sticker webp image, sending as file")
++					if !strings.HasSuffix(filename, ".webp") {
++						filename += ".webp"
++					}
++					forceDocument = true
++					forceFile = true
++				}
 +			} else {
 +				tempFile, err := os.CreateTemp("", "telegram-nonsticker-*.jpeg")
 +				if err != nil {
@@ -85,7 +180,38 @@ Backport animated/undecodable WebP handling from mautrix/telegram main:
  		}
  		if sticker {
  			filename = "sticker" + exmime.ExtensionFromMimetype(info.MimeType)
-@@ -392,6 +399,7 @@
+@@ -360,12 +454,25 @@
+ 	var attributes []tg.DocumentAttributeClass
+ 	attributes = append(attributes, &tg.DocumentAttributeFilename{FileName: filename})
+ 
+-	if info.Width != 0 && info.Height != 0 && content.MsgType == event.MsgImage {
+-		attributes = append(attributes, &tg.DocumentAttributeImageSize{W: info.Width, H: info.Height})
+-	}
++	if convertedToAnimatedMP4 {
++		attributes = append(attributes,
++			&tg.DocumentAttributeAnimated{},
++			&tg.DocumentAttributeVideo{
++				Duration:          animatedVideoDuration,
++				W:                 animatedVideoWidth,
++				H:                 animatedVideoHeight,
++				SupportsStreaming: true,
++				Nosound:           true,
++			},
++		)
++	} else {
++		if info.Width != 0 && info.Height != 0 && content.MsgType == event.MsgImage {
++			attributes = append(attributes, &tg.DocumentAttributeImageSize{W: info.Width, H: info.Height})
++		}
+ 
+-	if info.MauGIF {
+-		attributes = append(attributes, &tg.DocumentAttributeAnimated{})
++		if info.MauGIF {
++			attributes = append(attributes, &tg.DocumentAttributeAnimated{})
++		}
+ 	}
+ 
+ 	if sticker {
+@@ -392,6 +499,7 @@
  
  	return &tg.InputMediaUploadedDocument{
  		File:       upload,

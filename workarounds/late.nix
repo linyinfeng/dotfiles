@@ -55,11 +55,12 @@
         ../patches/zellij-terminal-follow-system-theme.patch
       ];
     });
-    # TODO drop once pkgs.linyinfeng.mautrix-telegram updates to >= v0.2612.0
-    # Backports upstream animated/undecodable WebP handling:
+    # TODO drop once upstream mautrix-telegram converts animated WebP images and
+    # stickers to Telegram-playable animations/webm instead of raw file uploads
+    # (upstream #1169 only falls back to sending animated WebP as a file):
     # - https://github.com/mautrix/telegram/pull/1167
     # - https://github.com/mautrix/telegram/pull/1169
-    # - https://github.com/mautrix/telegram/pull/1268 (fixes #1266)
+    # - https://github.com/mautrix/telegram/issues/1266
     linyinfeng = prev.linyinfeng // {
       mautrix-telegram = prev.linyinfeng.mautrix-telegram.overrideAttrs (old: {
         patches = (old.patches or [ ]) ++ [
