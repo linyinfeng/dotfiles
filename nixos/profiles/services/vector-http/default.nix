@@ -78,7 +78,7 @@ let
     sicp-staging = [
       {
         url = "https://sicp-staging.li7g.com:8443";
-        code = 200;
+        code = 302;
       }
     ];
     pi-web = [ ];
@@ -151,6 +151,7 @@ let
     garage-admin = [
     ];
     frp-mtl0 = [ ];
+    frp-hkg0 = [ ];
     victorialogs = [
       {
         url = "https://victorialogs.li7g.com/health";
