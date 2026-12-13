@@ -50,7 +50,6 @@ in
             tg-send.enable = true;
           };
           security = {
-            audit.enable = true;
             tpm.enable = true;
           };
           services = {
