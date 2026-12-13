@@ -106,16 +106,18 @@ in
     })
 
     (lib.mkIf cfg.server.enable {
-      systemd.services.nginx.serviceConfig = {
-        StateDirectory = "nginx";
-        ExecStartPre = lib.mkBefore [
-          "${lib.getExe' pkgs.coreutils "cp"} %d/nginx-xray.conf %S/nginx/nginx-xray.conf"
-          "${lib.getExe' pkgs.coreutils "chmod"} 600 %S/nginx/nginx-xray.conf"
-        ];
-        LoadCredential = [
-          "nginx-xray.conf:${config.sops.templates.nginx-xray.path}"
-        ];
-        RestartTriggers = [ config.sops.templates.nginx-xray.content ];
+      systemd.services.nginx = {
+        serviceConfig = {
+          StateDirectory = "nginx";
+          ExecStartPre = lib.mkBefore [
+            "${lib.getExe' pkgs.coreutils "cp"} %d/nginx-xray.conf %S/nginx/nginx-xray.conf"
+            "${lib.getExe' pkgs.coreutils "chmod"} 600 %S/nginx/nginx-xray.conf"
+          ];
+          LoadCredential = [
+            "nginx-xray.conf:${config.sops.templates.nginx-xray.path}"
+          ];
+        };
+        restartTriggers = [ config.sops.templates.nginx-xray.content ];
       };
       services.nginx.virtualHosts.${cfg.nginxVirtualHost}.extraConfig = ''
         include /var/lib/nginx/nginx-xray.conf;
