@@ -15,7 +15,7 @@ lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
   # The package ships a complete user unit. Declare it here rather than through
   # `systemd.user.services`, which would generate an unrelated unit of the same
   # name that shadows this one and has no `ExecStart`. Home Manager has no
-  # drop-in option, so the proxy environment is added as one by hand.
+  # drop-in option, so drop-ins are added by hand.
   xdg.configFile = lib.mkMerge [
     {
       "systemd/user/onedrive.service".source =
@@ -23,6 +23,11 @@ lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
 
       "systemd/user/default.target.wants/onedrive.service".source =
         "${config.programs.onedrive.package}/share/systemd/user/onedrive.service";
+
+      "systemd/user/onedrive.service.d/condition.conf".text = ''
+        [Unit]
+        ConditionPathExists=%h/.config/onedrive/refresh_token
+      '';
     }
 
     (lib.mkIf config.home.env.proxy.enable {
