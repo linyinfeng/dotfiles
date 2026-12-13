@@ -375,6 +375,12 @@ in
       '';
     };
 
+    # Larger socket receive buffers prevent BIRD netlink drops during DN42 BGP bursts.
+    boot.kernel.sysctl = {
+      "net.core.rmem_default" = lib.mkDefault 4194304; # 4 MiB
+      "net.core.rmem_max" = lib.mkDefault 16777216; # 16 MiB
+    };
+
     # dummy interface
     systemd.network.netdevs = {
       "70-${cfg.interfaces.dummy.name}" = {
