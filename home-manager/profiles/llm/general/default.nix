@@ -141,18 +141,4 @@ in
     ".codex"
     "AGENTS.override.md"
   ];
-
-  systemd.user.services.codex-app-server = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
-    Unit = {
-      Description = "Codex app-server daemon";
-      After = [ "default.target" ];
-    };
-    Service = {
-      Environment = lib.mkIf config.home.env.proxy.enable config.home.env.proxy.stringEnvironment;
-      Type = "oneshot";
-      ExecStart = "${codex-wrapper}/bin/codex app-server daemon start";
-      RemainAfterExit = true;
-    };
-    Install.WantedBy = [ "default.target" ];
-  };
 }

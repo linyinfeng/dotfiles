@@ -17,14 +17,12 @@ let
     secretary = ./_secretary.md;
     team-maintainer = ./_team-maintainer.md;
   };
-  codexUnits = lib.optional config.world.profiles.llm.general.enable "codex-app-server.service";
   webhookEnabled = cfg.webhook.tokenFile != null;
   dashboardEnabled = cfg.dashboard.port != null;
   telegramEnabled = cfg.telegram.envFile != null;
   persistentUnits = [
     "hermes-team.service"
   ]
-  ++ codexUnits
   ++ lib.optional cfg.github.poll "hermes-github-notifications.timer"
   ++ lib.optional webhookEnabled "hermes-team-webhook.service"
   ++ lib.optional dashboardEnabled "hermes-team-dashboard.service";
@@ -176,21 +174,9 @@ in
         Install.WantedBy = [ "default.target" ];
       };
       services = {
-        codex-app-server = lib.mkIf (codexUnits != [ ]) {
-          Unit = {
-            # The target starts Codex before the gateway. Ordering Codex after
-            # default.target would create a cycle at login.
-            After = lib.mkForce [ ];
-            PartOf = [ "hermes-team.target" ];
-            OnFailure = [ "hermes-team-monitor.service" ];
-          };
-          Install.WantedBy = lib.mkForce [ ];
-        };
         hermes-team = {
           Unit = {
             Description = "Hermes gateway and Kanban dispatcher";
-            Wants = codexUnits;
-            After = codexUnits;
             PartOf = [ "hermes-team.target" ];
             OnFailure = [ "hermes-team-monitor.service" ];
           };
