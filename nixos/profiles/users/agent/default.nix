@@ -56,7 +56,7 @@ in
     predefined.enable = true;
     restartUnits = [ ];
   };
-  sops.templates.hermes-team-telegram = {
+  sops.templates.hermes-telegram = {
     owner = name;
     content = ''
       TELEGRAM_BOT_TOKEN=${config.sops.placeholder.telegram_bot_team}
@@ -69,19 +69,11 @@ in
     {
       programs.antigravity-cli.daemon.enable = true;
 
-      programs.hermes-team = {
-        github.poll = true;
+      programs.hermes = {
         telegram = {
-          envFile = config.sops.templates.hermes-team-telegram.path;
+          envFile = config.sops.templates.hermes-telegram.path;
           userId = 148111617;
-          topicIds = {
-            secretary = 202615;
-            maintainer = 202616;
-            ops = 202617;
-            team-maintainer = 202618;
-          };
         };
-        webhook.port = config.ports.hermes-team-webhook;
       };
 
       world = {

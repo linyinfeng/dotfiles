@@ -19,17 +19,7 @@ let
   };
 in
 lib.mkIf config.world.profiles.services.personal-oidc.enable {
-  home-manager.users.agent.programs.hermes-team = {
-    dashboard.port = ports.hermes-dashboard;
-    webhook.tokenFile = config.sops.secrets.hermes_grafana_webhook_token.path;
-  };
-
-  sops.secrets."hermes_grafana_webhook_token" = {
-    terraformOutput.enable = true;
-    owner = "agent";
-    # TODO: Restart the user unit automatically when this credential rotates.
-    restartUnits = [ ];
-  };
+  home-manager.users.agent.programs.hermes.dashboard.port = ports.hermes-dashboard;
 
   services.nginx = {
     appendHttpConfig = ''
@@ -65,13 +55,6 @@ lib.mkIf config.world.profiles.services.personal-oidc.enable {
           extraConfig = protected.extraConfig + personalOidc.loginRedirect;
         };
         "/api/" = protected;
-        "= /grafana/alerts" = {
-          proxyPass = "http://127.0.0.1:${toString ports.hermes-team-webhook}";
-          extraConfig = ''
-            client_max_body_size 1m;
-            proxy_request_buffering on;
-          '';
-        };
       };
     };
   };

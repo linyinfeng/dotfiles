@@ -111,7 +111,6 @@
       pi-web = 3510;
       litellm = 3520;
       llama-cpp = 3530;
-      hermes-team-webhook = 3540;
       hermes-dashboard = 3541;
       personal-oidc = 3542;
       prometheus-node-exporter = 3550;
