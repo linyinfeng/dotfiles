@@ -10,20 +10,8 @@ output "transmission_username" {
 resource "random_password" "transmission" {
   length = 32
 }
-resource "random_password" "transmission_salt" {
-  length  = 8
-  special = false
-}
-resource "htpasswd_password" "transmission" {
-  password = random_password.transmission.result
-  salt     = random_password.transmission_salt.result
-}
 output "transmission_password" {
   value     = random_password.transmission.result
-  sensitive = true
-}
-output "transmission_hashed_password" {
-  value     = htpasswd_password.transmission.sha512
   sensitive = true
 }
 resource "random_password" "rcon" {
@@ -157,57 +145,6 @@ output "fw_proxy_external_controller_secret" {
   sensitive = true
 }
 
-resource "random_pet" "hledger_username" {
-}
-output "hledger_username" {
-  value     = random_pet.hledger_username.id
-  sensitive = true
-}
-resource "random_password" "hledger" {
-  length = 32
-}
-resource "random_password" "hledger_salt" {
-  length  = 8
-  special = false
-}
-resource "htpasswd_password" "hledger" {
-  password = random_password.hledger.result
-  salt     = random_password.hledger_salt.result
-}
-output "hledger_password" {
-  value     = random_password.hledger.result
-  sensitive = true
-}
-output "hledger_hashed_password" {
-  value     = htpasswd_password.hledger.sha512
-  sensitive = true
-}
-
-resource "random_pet" "pi_web_username" {
-}
-output "pi_web_username" {
-  value     = random_pet.pi_web_username.id
-  sensitive = true
-}
-resource "random_password" "pi_web" {
-  length = 32
-}
-resource "random_password" "pi_web_salt" {
-  length  = 8
-  special = false
-}
-resource "htpasswd_password" "pi_web" {
-  password = random_password.pi_web.result
-  salt     = random_password.pi_web_salt.result
-}
-output "pi_web_password" {
-  value     = random_password.pi_web.result
-  sensitive = true
-}
-output "pi_web_hashed_password" {
-  value     = htpasswd_password.pi_web.sha512
-  sensitive = true
-}
 resource "random_password" "keycloak_db" {
   length  = 32
   special = false
@@ -529,15 +466,6 @@ resource "random_password" "xray_service_name" {
 }
 output "xray_service_name" {
   value     = random_password.xray_service_name.result
-  sensitive = true
-}
-
-resource "random_password" "filebrowser_agent" {
-  length  = 32
-  special = false
-}
-output "filebrowser_agent_admin_password" {
-  value     = random_password.filebrowser_agent.result
   sensitive = true
 }
 

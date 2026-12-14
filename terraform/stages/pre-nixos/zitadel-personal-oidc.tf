@@ -26,8 +26,19 @@ resource "zitadel_application_oidc" "personal_oidc" {
   name       = "Personal Apps"
 
   redirect_uris = [
+    "https://agent.li7g.com/oauth2/callback",
+    "https://agent.li7g.com:8443/oauth2/callback",
+    "https://agent.ts.li7g.com/oauth2/callback",
     "https://hermes.li7g.com:8443/oauth2/callback",
     "https://hermes-proxy.li7g.com/oauth2/callback",
+    "https://hledger.li7g.com/oauth2/callback",
+    "https://hledger.ts.li7g.com/oauth2/callback",
+    "https://pi-web.li7g.com/oauth2/callback",
+    "https://pi-web.li7g.com:8443/oauth2/callback",
+    "https://pi-web.ts.li7g.com/oauth2/callback",
+    "https://transmission.li7g.com/oauth2/callback",
+    "https://transmission.li7g.com:8443/oauth2/callback",
+    "https://transmission.ts.li7g.com/oauth2/callback",
   ]
   response_types              = ["OIDC_RESPONSE_TYPE_CODE"]
   grant_types                 = ["OIDC_GRANT_TYPE_AUTHORIZATION_CODE"]
