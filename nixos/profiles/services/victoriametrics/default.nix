@@ -8,6 +8,8 @@
     retentionPeriod = "90d";
     extraOptions = [
       "-memory.allowedPercent=20"
+      "-inmemoryDataFlushInterval=1m"
+      "-search.latencyOffset=1m"
     ];
   };
 

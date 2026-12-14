@@ -193,6 +193,11 @@ in
               type = "prometheus_remote_write";
               inputs = vmInputs;
               endpoint = "https://victoriametrics.ts.li7g.com/api/v1/write";
+              batch = {
+                max_bytes = 2097152;
+                max_events = 10000;
+                timeout_secs = 60;
+              };
               healthcheck.enabled = false;
               auth = {
                 strategy = "bearer";
