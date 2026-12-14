@@ -1,5 +1,6 @@
 {
   lib,
+  stdenv,
   newScope,
   isDevSystem,
 }:
@@ -10,6 +11,9 @@ lib.makeScope newScope (
   in
   {
     fish-direnv-completions = callPackage ./fish-direnv-completions { };
+  }
+  // lib.optionalAttrs stdenv.hostPlatform.isLinux {
+    oidc-pam = callPackage ./oidc-pam { };
   }
   // lib.optionalAttrs isDevSystem {
     fake-secrets = callPackage ./fake-secrets.nix { };

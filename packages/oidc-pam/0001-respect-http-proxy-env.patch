@@ -1,0 +1,10 @@
+--- a/pkg/auth/device_flow.go
++++ b/pkg/auth/device_flow.go
+@@ -176,6 +176,7 @@
+ 	httpClient := &http.Client{
+ 		Timeout: 30 * time.Second,
+ 		Transport: &http.Transport{
++			Proxy:           http.ProxyFromEnvironment,
+ 			TLSClientConfig: tlsConfig,
+ 		},
+ 	}
