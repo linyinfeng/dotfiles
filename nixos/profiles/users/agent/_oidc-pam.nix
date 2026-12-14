@@ -61,7 +61,11 @@ let
       secure_token_storage = true;
       require_pkce = true;
       verify_audience = true;
-      max_token_age = "1h";
+      # RFC 8628 device flow cannot request re-authentication (max_age), so
+      # capping auth_time rejects valid logins once the phone's Zitadel SSO
+      # session outlives max_token_age. ID token exp/signature/iss/aud are
+      # still enforced by go-oidc.
+      max_token_age = "0s";
       clock_skew_tolerance = "2m";
       rate_limiting = {
         max_requests_per_minute = 10;
