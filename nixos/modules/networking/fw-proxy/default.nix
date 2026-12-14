@@ -498,6 +498,7 @@ with lib;
         external-controller = "127.0.0.1:${toString cfg.ports.controller}";
         external-ui = "${pkgs.linyinfeng.yacd}";
         allow-lan = lib.mkDefault true;
+        log-level = lib.mkDefault "warning";
         global-client-fingerprint = lib.mkDefault "random";
         ipv6 = lib.mkDefault true;
         geo-auto-update = lib.mkDefault true;

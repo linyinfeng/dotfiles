@@ -40,10 +40,6 @@ lib.mkMerge [
         # nothing
       '';
       mixinConfig = {
-        log = {
-          level = "info";
-          timestamp = false; # added by journald
-        };
         proxies =
           if config.services.portal.client.enable then
             [
