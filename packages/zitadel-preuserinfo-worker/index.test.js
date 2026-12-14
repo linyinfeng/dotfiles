@@ -19,6 +19,8 @@ const HYDRA_PROJECT_ID = "proj-hydra-222";
 const HYDRA_CLIENT_ID = "client-hydra-333";
 const FORGEJO_PROJECT_ID = "proj-forgejo-444";
 const FORGEJO_CLIENT_ID = "client-forgejo-555";
+const AGENT_SSH_PROJECT_ID = "proj-agent-ssh-666";
+const AGENT_SSH_CLIENT_ID = "client-agent-ssh-777";
 const env = {
   ZITADEL_ISSUER,
   ORG_ID,
@@ -30,6 +32,11 @@ const env = {
     [FORGEJO_CLIENT_ID]: {
       project_id: FORGEJO_PROJECT_ID,
       claim_key: "forgejo_roles",
+    },
+    [AGENT_SSH_CLIENT_ID]: {
+      project_id: AGENT_SSH_PROJECT_ID,
+      claim_key: "agent_ssh_roles",
+      username_claim_key: "linux_username",
     },
   }),
 };
@@ -250,6 +257,20 @@ test("rejects wrong path, wrong method, missing/malformed env, and upstream JWKS
         c1: { project_id: "", claim_key: "roles" },
       }),
     },
+    {
+      ZITADEL_ISSUER,
+      ORG_ID,
+      CLIENT_ROLE_CLAIMS: JSON.stringify({
+        c1: { project_id: "p1", claim_key: "roles", username_claim_key: "" },
+      }),
+    },
+    {
+      ZITADEL_ISSUER,
+      ORG_ID,
+      CLIENT_ROLE_CLAIMS: JSON.stringify({
+        c1: { project_id: "p1", claim_key: "roles", username_claim_key: 123 },
+      }),
+    },
   ]) {
     const r500 = await app.request("/", { method: "POST" }, badEnv);
     assert.equal(r500.status, 500);
@@ -284,6 +305,66 @@ test("verifyJwsPayload, parseClientRoleClaims, and buildPreUserinfoResponse help
   assert.deepEqual(buildPreUserinfoResponse(payload, env), {
     append_claims: [{ key: "hydra_roles", value: [] }],
   });
+});
+
+test("single active role with username_claim_key emits both role array and string username", async () => {
+  const jws = await signPayload(
+    {
+      function: "function/preuserinfo",
+      org: { id: ORG_ID },
+      application: { client_id: AGENT_SSH_CLIENT_ID },
+      user_grants: [
+        {
+          projectId: AGENT_SSH_PROJECT_ID,
+          state: 1,
+          roles: ["agent", "agent"],
+        },
+        {
+          projectId: HYDRA_PROJECT_ID,
+          state: 1,
+          roles: ["admin"],
+        },
+      ],
+    },
+    rsaKey,
+  );
+  const res = await app.request("/", { method: "POST", body: jws }, env);
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), {
+    append_claims: [
+      { key: "agent_ssh_roles", value: ["agent"] },
+      { key: "linux_username", value: "agent" },
+    ],
+  });
+});
+
+test("zero or multiple active roles with username_claim_key omit username claim to fail closed", async () => {
+  for (const userGrants of [
+    [],
+    [{ projectId: AGENT_SSH_PROJECT_ID, state: 2, roles: ["agent"] }],
+    [
+      {
+        projectId: AGENT_SSH_PROJECT_ID,
+        state: 1,
+        roles: ["agent", "other"],
+      },
+    ],
+  ]) {
+    const jws = await signPayload(
+      {
+        function: "function/preuserinfo",
+        org: { id: ORG_ID },
+        application: { client_id: AGENT_SSH_CLIENT_ID },
+        user_grants: userGrants,
+      },
+      rsaKey,
+    );
+    const res = await app.request("/", { method: "POST", body: jws }, env);
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.append_claims.length, 1);
+    assert.equal(body.append_claims[0].key, "agent_ssh_roles");
+  }
 });
 
 async function makeKeyPair(alg, kid) {

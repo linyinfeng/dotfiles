@@ -100,7 +100,10 @@ export function parseClientRoleClaims(raw) {
       typeof entry.project_id !== "string" ||
       entry.project_id.length === 0 ||
       typeof entry.claim_key !== "string" ||
-      entry.claim_key.length === 0
+      entry.claim_key.length === 0 ||
+      (entry.username_claim_key !== undefined &&
+        (typeof entry.username_claim_key !== "string" ||
+          entry.username_claim_key.length === 0))
     ) {
       return null;
     }
@@ -152,8 +155,14 @@ export function buildPreUserinfoResponse(payload, env, parsedClaims) {
     }
   }
 
+  const roleList = Array.from(roles);
+  const appendClaims = [{ key: entry.claim_key, value: roleList }];
+  if (entry.username_claim_key && roleList.length === 1) {
+    appendClaims.push({ key: entry.username_claim_key, value: roleList[0] });
+  }
+
   return {
-    append_claims: [{ key: entry.claim_key, value: Array.from(roles) }],
+    append_claims: appendClaims,
   };
 }
 
