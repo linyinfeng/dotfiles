@@ -1,5 +1,7 @@
 { config, pkgs, ... }:
 let
+  inherit (config.lib) personalOidc;
+  inherit (config) ports;
   runtimeInputs =
     (with pkgs; [
       pkgs.nodejs
@@ -95,35 +97,32 @@ in
     };
   };
 
-  services.nginx.virtualHosts."pi-web.*" = {
-    forceSSL = true;
-    inherit (config.security.acme.tfCerts."li7g_com".nginxSettings) sslCertificate sslCertificateKey;
-    locations."/" = {
-      proxyPass = "http://[::1]:${toString config.ports.pi-web}";
-      extraConfig = ''
-        auth_basic "pi-web";
-        auth_basic_user_file ${config.sops.templates."pi-web-auth-file".path};
-        # pi-web serves websockets (session events / terminal sockets)
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "Upgrade";
-      '';
-    };
-  };
-
-  systemd.services.nginx.restartTriggers = [ config.sops.templates."pi-web-auth-file".file ];
-  sops.templates."pi-web-auth-file" = {
-    content = ''
-      ${config.sops.placeholder."pi_web_username"}:${config.sops.placeholder."pi_web_hashed_password"}
+  services.nginx = {
+    appendHttpConfig = ''
+      map "$host:$server_port" $pi_web_authority {
+        default "";
+        "pi-web.li7g.com:${toString ports.https-internal}" "pi-web.li7g.com:${toString ports.https-alternative}";
+        "pi-web.li7g.com:${toString ports.https}" "pi-web.li7g.com";
+        "pi-web.ts.li7g.com:${toString ports.https}" "pi-web.ts.li7g.com";
+      }
     '';
-    owner = config.users.users.nginx.name;
-  };
-  sops.secrets."pi_web_username" = {
-    terraformOutput.enable = true;
-    restartUnits = [ "nginx.service" ];
-  };
-  sops.secrets."pi_web_hashed_password" = {
-    terraformOutput.enable = true;
-    restartUnits = [ "nginx.service" ];
+    virtualHosts."pi-web.*" = {
+      forceSSL = true;
+      inherit (config.security.acme.tfCerts."li7g_com".nginxSettings) sslCertificate sslCertificateKey;
+      extraConfig = ''
+        if ($pi_web_authority = "") { return 421; }
+      '';
+      locations = personalOidc.nginxLocations "$pi_web_authority" // {
+        "/" = {
+          proxyPass = "http://[::1]:${toString ports.pi-web}";
+          # pi-web serves websockets (session events / terminal sockets)
+          proxyWebsockets = true;
+          extraConfig = ''
+            ${personalOidc.authRequest}
+            ${personalOidc.loginRedirect}
+          '';
+        };
+      };
+    };
   };
 }

@@ -133,7 +133,7 @@ let
     hledger = [
       {
         url = "https://hledger.li7g.com";
-        code = 401;
+        code = 302;
       }
     ];
     matrix = [

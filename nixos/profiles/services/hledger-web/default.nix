@@ -5,9 +5,13 @@
   ...
 }:
 let
+  inherit (config.lib) personalOidc;
+  inherit (config) ports;
   repoName = "hledger-journal";
 in
 {
+  world.profiles.services.personal-oidc.enable = lib.mkDefault true;
+
   services.hledger-web = {
     enable = true;
     baseUrl = lib.mkDefault "https://hledger.li7g.com";
@@ -45,35 +49,34 @@ in
     before = [ "hledger-web.service" ];
     requiredBy = [ "hledger-web.service" ];
   };
-  services.nginx.virtualHosts."hledger.*" = {
-    forceSSL = true;
-    inherit (config.security.acme.tfCerts."li7g_com".nginxSettings) sslCertificate sslCertificateKey;
-    locations."/" = {
-      proxyPass = "http://127.0.0.1:${toString config.ports.hledger-web}";
-      extraConfig = ''
-        auth_basic "hledger";
-        auth_basic_user_file ${config.sops.templates."hledger-auth-file".path};
-      '';
-    };
-  };
-  systemd.services.nginx.restartTriggers = [ config.sops.templates."hledger-auth-file".file ];
-  sops.templates."hledger-auth-file" = {
-    content = ''
-      ${config.sops.placeholder."hledger_username"}:${config.sops.placeholder."hledger_hashed_password"}
+  services.nginx = {
+    appendHttpConfig = ''
+      map "$host:$server_port" $hledger_authority {
+        default "";
+        "hledger.li7g.com:${toString ports.https}" "hledger.li7g.com";
+        "hledger.ts.li7g.com:${toString ports.https}" "hledger.ts.li7g.com";
+      }
     '';
-    owner = config.users.users.nginx.name;
+    virtualHosts."hledger.*" = {
+      forceSSL = true;
+      inherit (config.security.acme.tfCerts."li7g_com".nginxSettings) sslCertificate sslCertificateKey;
+      extraConfig = ''
+        if ($hledger_authority = "") { return 421; }
+      '';
+      locations = personalOidc.nginxLocations "$hledger_authority" // {
+        "/" = {
+          proxyPass = "http://127.0.0.1:${toString ports.hledger-web}";
+          extraConfig = ''
+            ${personalOidc.authRequest}
+            ${personalOidc.loginRedirect}
+          '';
+        };
+      };
+    };
   };
   sops.secrets."github_token_hledger" = {
     predefined.enable = true;
     restartUnits = [ "hledger-web-fetch.service" ];
-  };
-  sops.secrets."hledger_username" = {
-    terraformOutput.enable = true;
-    restartUnits = [ "nginx.service" ];
-  };
-  sops.secrets."hledger_hashed_password" = {
-    terraformOutput.enable = true;
-    restartUnits = [ "nginx.service" ];
   };
   services.restic.backups.b2.paths = [ "/var/lib/hledger" ];
 }
