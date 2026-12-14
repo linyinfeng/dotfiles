@@ -47,9 +47,9 @@ let
       }
     ];
     authentication = {
-      token_lifetime = "2h";
-      refresh_threshold = "30m";
-      max_concurrent_sessions = 3;
+      token_lifetime = "5m";
+      refresh_threshold = "1m";
+      max_concurrent_sessions = 10;
       max_pending_auths_per_source = 3;
       pending_auth_lifetime = "5m";
       require_local_account = true;
