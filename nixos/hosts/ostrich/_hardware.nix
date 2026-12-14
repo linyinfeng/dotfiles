@@ -128,7 +128,7 @@
     };
 
   environment.systemPackages = with pkgs; [
-    nvtopPackages.full
+    nvtop
     vulkan-tools
     libva-utils
   ];
