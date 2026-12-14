@@ -103,6 +103,7 @@
                       };
                       "@postgresql" = {
                         mountpoint = "/var/lib/postgresql";
+                        inherit mountOptions;
                       };
                     };
                 };

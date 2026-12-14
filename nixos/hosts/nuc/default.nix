@@ -14,6 +14,7 @@ let
         options = [
           "subvol=${subvol}"
           "compress=zstd"
+          "space_cache=v2"
         ];
       }
       extraConfig
@@ -158,11 +159,7 @@ in
       fileSystems."/var/log" = btrfsSubvolMain "@var-log" { neededForBoot = true; };
       fileSystems."/swap" = btrfsSubvolMain "@swap" { };
       fileSystems."/tmp" = btrfsSubvolMain "@tmp" { };
-      fileSystems."/var/lib/postgresql" = {
-        device = mainDevice;
-        fsType = "btrfs";
-        options = [ "subvol=@postgresql" ];
-      };
+      fileSystems."/var/lib/postgresql" = btrfsSubvolMain "@postgresql" { };
       fileSystems."/boot" = {
         device = "/dev/disk/by-uuid/C9A4-3DE6";
         fsType = "vfat";

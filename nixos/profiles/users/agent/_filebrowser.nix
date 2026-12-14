@@ -17,7 +17,7 @@ let
       database.path = "/var/lib/filebrowser-agent/filebrowser.sqlite";
       sources = [
         {
-          path = "/home/agent";
+          path = "/home/agent/Projects";
           name = "agent";
           config.defaultEnabled = true;
         }
