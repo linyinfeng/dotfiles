@@ -41,6 +41,9 @@ let
         verification_only = false;
         require_pkce = false;
         require_id_token = true;
+        # Zitadel's RFC 8628 device flow does not echo nonce in ID tokens;
+        # present-but-mismatched nonces are still rejected.
+        allow_missing_nonce = true;
       }
     ];
     authentication = {
