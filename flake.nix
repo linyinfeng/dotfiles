@@ -116,7 +116,6 @@
     llm-agents.inputs.bun2nix.follows = "bun2nix";
     llm-agents.inputs.flake-parts.follows = "flake-parts";
     llm-agents.inputs.systems.follows = "systems";
-    llm-agents.inputs.treefmt-nix.follows = "treefmt-nix";
 
     # hongbao2026
     hongbao-rpn.url = "github:linyinfeng/hongbao-rpn";

@@ -56,7 +56,7 @@ in
   environment.systemPackages = with pkgs; [
     primeRun
     nvitop
-    nvtopPackages.full
+    nvtop
     vulkan-tools
     cudatoolkit
     libva-utils
