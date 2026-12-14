@@ -220,6 +220,11 @@ in
     # nginx
     {
       services.nginx = {
+        # The https-alternative stream proxy forwards to https-internal (9443);
+        # keep redirects relative so nginx does not leak :9443 in Location headers.
+        appendHttpConfig = ''
+          absolute_redirect off;
+        '';
         defaultListen = [
           {
             addr = "0.0.0.0";
