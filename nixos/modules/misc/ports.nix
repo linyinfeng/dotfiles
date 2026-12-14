@@ -120,6 +120,7 @@
       victorialogs = 3570;
       vmauth = 3580;
       vmauth-internal = 3581;
+      dufs-transmission = 3590;
 
       ipsec-nat-traversal = 4500;
       postgresql = 5432;

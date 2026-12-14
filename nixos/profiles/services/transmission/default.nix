@@ -1,8 +1,28 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
-  rpcPort = config.ports.transmission-rpc;
+  inherit (config.lib) personalOidc;
+  inherit (config) ports;
+  rpcPort = ports.transmission-rpc;
+  dufsPort = ports.dufs-transmission;
+  oauth2Locations = lib.mapAttrs (
+    _: loc:
+    loc
+    // {
+      extraConfig = ''
+        if ($transmission_authority = "") { return 421; }
+      ''
+      + (loc.extraConfig or "");
+    }
+  ) (personalOidc.nginxLocations "$transmission_authority");
 in
 {
+  world.profiles.services.personal-oidc.enable = lib.mkDefault true;
+
   services.transmission = {
     enable = true;
     package = pkgs.transmission_4;
@@ -17,22 +37,56 @@ in
     };
   };
 
-  services.nginx.virtualHosts."transmission.*" = {
-    forceSSL = true;
-    inherit (config.security.acme.tfCerts."li7g_com".nginxSettings) sslCertificate sslCertificateKey;
-    locations."/transmission".proxyPass =
-      "http://localhost:${toString config.services.transmission.settings.rpc-port}";
-    locations."/files/" = {
-      alias = "/var/lib/transmission/Downloads/";
-      extraConfig = ''
-        charset UTF-8;
-        autoindex on;
-        auth_basic "transmission";
-        auth_basic_user_file ${config.sops.templates."transmission-auth-file".path};
-      '';
+  services.dufs = {
+    enable = true;
+    user = "transmission";
+    group = "transmission";
+    servePath = "/var/lib/transmission/Downloads";
+    bindAddresses = [ "127.0.0.1" ];
+    port = dufsPort;
+    settings = {
+      path-prefix = "/files";
+      allow-search = true;
+      allow-archive = true;
+      allow-hash = true;
     };
   };
-  users.users.nginx.extraGroups = [ config.users.groups.transmission.name ];
+  systemd.services.dufs.after = [ "transmission.service" ];
+
+  services.nginx = {
+    appendHttpConfig = ''
+      map "$host:$server_port" $transmission_authority {
+        default "";
+        "transmission.li7g.com:${toString ports.https-internal}" "transmission.li7g.com:${toString ports.https-alternative}";
+        "transmission.li7g.com:${toString ports.https}" "transmission.li7g.com";
+        "transmission.ts.li7g.com:${toString ports.https}" "transmission.ts.li7g.com";
+      }
+    '';
+    virtualHosts."transmission.*" = {
+      forceSSL = true;
+      inherit (config.security.acme.tfCerts."li7g_com".nginxSettings) sslCertificate sslCertificateKey;
+      locations = oauth2Locations // {
+        "/transmission".proxyPass =
+          "http://localhost:${toString config.services.transmission.settings.rpc-port}";
+        "= /files" = {
+          extraConfig = ''
+            if ($transmission_authority = "") { return 421; }
+            return 301 /files/;
+          '';
+        };
+        "/files/" = {
+          proxyPass = "http://127.0.0.1:${toString dufsPort}";
+          extraConfig = ''
+            if ($transmission_authority = "") { return 421; }
+            ${personalOidc.authRequest}
+            ${personalOidc.loginRedirect}
+            client_max_body_size 0;
+            proxy_buffering off;
+          '';
+        };
+      };
+    };
+  };
 
   services.samba.settings.transmission = {
     "path" = "/var/lib/transmission/Downloads";
@@ -46,21 +100,9 @@ in
     rpc-password = config.sops.placeholder."transmission_password";
   };
 
-  sops.templates."transmission-auth-file" = {
-    content = ''
-      ${config.sops.placeholder."transmission_username"}:${
-        config.sops.placeholder."transmission_hashed_password"
-      }
-    '';
-    owner = config.users.users.nginx.name;
-  };
   sops.secrets."transmission_username" = {
     terraformOutput.enable = true;
-    restartUnits = [ "nginx.service" ];
-  };
-  sops.secrets."transmission_hashed_password" = {
-    terraformOutput.enable = true;
-    restartUnits = [ "nginx.service" ];
+    restartUnits = [ "transmission.service" ];
   };
   sops.secrets."transmission_password" = {
     terraformOutput.enable = true;

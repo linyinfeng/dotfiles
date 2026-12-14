@@ -23,7 +23,7 @@ let
       # }
       {
         url = "https://transmission.ts.li7g.com/files/";
-        code = 401;
+        code = 302;
       }
     ];
     jellyfin = [
