@@ -170,7 +170,10 @@ in
   security.pam.services.sshd.rules.auth = {
     oidc-pam-only-agent = {
       order = config.security.pam.services.sshd.rules.auth.unix.order - 11;
-      control = "[success=ignore default=1]";
+      # pam_succeed_if's pam_sm_setcred() returns PAM_IGNORE; map ignore=ignore
+      # so pam_setcred() does not jump past pam_oidc.so/pam_unix.so, and only
+      # skip pam_oidc.so on explicit non-agent / unknown-user verdicts.
+      control = "[success=ignore auth_err=1 user_unknown=1 ignore=ignore default=die]";
       modulePath = "${pkgs.linux-pam}/lib/security/pam_succeed_if.so";
       args = [
         "quiet"
