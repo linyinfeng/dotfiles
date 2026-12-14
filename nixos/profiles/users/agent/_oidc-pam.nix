@@ -2,13 +2,12 @@
   config,
   lib,
   pkgs,
-  self,
   ...
 }:
 let
   inherit (config.lib.self) data;
   inherit (config) ports;
-  oidcPam = self.packages.${pkgs.stdenv.hostPlatform.system}.oidc-pam;
+  oidcPam = pkgs.linyinfeng.oidc-pam;
   brokerConfig = config.sops.templates."oidc-pam-broker.yaml".path;
   brokerYaml = lib.generators.toYAML { } {
     server = {

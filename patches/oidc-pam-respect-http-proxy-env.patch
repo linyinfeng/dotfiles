@@ -1,3 +1,5 @@
+Respect HTTP_PROXY/HTTPS_PROXY environment variables on the device flow HTTP transport.
+
 --- a/pkg/auth/device_flow.go
 +++ b/pkg/auth/device_flow.go
 @@ -176,6 +176,7 @@
