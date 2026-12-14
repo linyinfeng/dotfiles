@@ -118,7 +118,10 @@
         ];
         subvolumes =
           let
-            mountOptions = [ "compress=zstd" ];
+            mountOptions = [
+              "compress=zstd"
+              "X-fstrim.notrim"
+            ];
           in
           {
             "@persist" = {
