@@ -46,13 +46,15 @@
   };
   systemd.services."avahi-publish-hass" = {
     description = "Publish homeassistant.local";
-    script = ''
-      avahi-publish --address --no-reverse homeassistant.local 192.168.0.2
-    '';
-    path = [ config.services.avahi.package ];
-    requires = [ "avahi-daemon.socket" ];
-    after = [ "avahi-daemon.socket" ];
+    requires = [ "avahi-daemon.service" ];
+    after = [ "avahi-daemon.service" ];
+    partOf = [ "avahi-daemon.service" ];
     wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      ExecStart = "${config.services.avahi.package}/bin/avahi-publish --address --no-reverse --no-fail homeassistant.local 192.168.0.2";
+      Restart = "on-failure";
+      RestartSec = "5s";
+    };
   };
   sops.templates."home-assistant-secrets" = {
     content = ''
