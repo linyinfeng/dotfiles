@@ -113,6 +113,7 @@
       llama-cpp = 3530;
       hermes-dashboard = 3541;
       personal-oidc = 3542;
+      oidc-pam-metrics = 3543;
       prometheus-node-exporter = 3550;
       prometheus-blackbox-exporter = 3551;
       victoriametrics = 3560;
