@@ -1,4 +1,18 @@
 { config, lib, ... }:
+let
+  proxyLocation = {
+    proxyPass = "http://127.0.0.1:${toString config.ports.vmauth}";
+    extraConfig = ''
+      proxy_read_timeout 300s;
+    '';
+  };
+  silentProxyLocation = proxyLocation // {
+    extraConfig = ''
+      ${proxyLocation.extraConfig}
+      access_log off;
+    '';
+  };
+in
 {
   world.profiles.services.vmauth.enable = lib.mkDefault true;
 
@@ -16,11 +30,10 @@
   services.nginx.virtualHosts."victoriametrics.*" = {
     forceSSL = true;
     inherit (config.security.acme.tfCerts."li7g_com".nginxSettings) sslCertificate sslCertificateKey;
-    locations."/" = {
-      proxyPass = "http://127.0.0.1:${toString config.ports.vmauth}";
-      extraConfig = ''
-        proxy_read_timeout 300s;
-      '';
+    locations = {
+      "/" = proxyLocation;
+      "= /api/v1/write" = silentProxyLocation;
+      "= /health" = silentProxyLocation;
     };
     extraConfig = ''
       client_max_body_size 64m;
