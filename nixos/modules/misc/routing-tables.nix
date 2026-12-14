@@ -31,9 +31,12 @@
       dn42-bgp = 300;
 
       fw-proxy = 854;
+      proxy-protocol-transparent = 855;
     };
 
     routingPolicyPriorities = {
+      proxy-protocol-transparent = 23000;
+
       mesh = 24000;
 
       dn42-bgp = 24500;
