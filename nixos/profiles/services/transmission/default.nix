@@ -9,16 +9,6 @@ let
   inherit (config) ports;
   rpcPort = ports.transmission-rpc;
   dufsPort = ports.dufs-transmission;
-  oauth2Locations = lib.mapAttrs (
-    _: loc:
-    loc
-    // {
-      extraConfig = ''
-        if ($transmission_authority = "") { return 421; }
-      ''
-      + (loc.extraConfig or "");
-    }
-  ) (personalOidc.nginxLocations "$transmission_authority");
 in
 {
   world.profiles.services.personal-oidc.enable = lib.mkDefault true;
@@ -65,7 +55,7 @@ in
     virtualHosts."transmission.*" = {
       forceSSL = true;
       inherit (config.security.acme.tfCerts."li7g_com".nginxSettings) sslCertificate sslCertificateKey;
-      locations = oauth2Locations // {
+      locations = personalOidc.nginxLocations "$transmission_authority" // {
         "/transmission".proxyPass =
           "http://localhost:${toString config.services.transmission.settings.rpc-port}";
         "= /files" = {

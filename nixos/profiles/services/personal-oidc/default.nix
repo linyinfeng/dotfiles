@@ -35,9 +35,14 @@ in
         authority:
         let
           authProxy = proxy authority;
+          guardEmptyAuthority = lib.optionalString (lib.hasPrefix "$" authority) ''
+            if (${authority} = "") { return 421; }
+          '';
         in
         {
-          "/oauth2/" = authProxy;
+          "/oauth2/" = authProxy // {
+            extraConfig = guardEmptyAuthority + authProxy.extraConfig;
+          };
           "= ${authPath}" = authProxy // {
             extraConfig = authProxy.extraConfig + ''
               internal;
