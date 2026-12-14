@@ -106,8 +106,10 @@ in
     wantedBy = [ "multi-user.target" ];
     after = [
       "network-online.target"
+      "home-agent.mount"
     ]
     ++ lib.optional config.networking.fw-proxy.enable "fw-proxy.service";
+    requires = [ "home-agent.mount" ];
     wants = [ "network-online.target" ];
     environment = {
       OIDC_AUTH_DEV = "false";
