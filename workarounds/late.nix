@@ -57,6 +57,8 @@
     });
     # TODO drop once upstream mautrix-telegram converts animated WebP images and
     # stickers to Telegram-playable animations/webm instead of raw file uploads
+    # and sniffs missing/generic info.mimetype from downloaded media bytes so
+    # stickers/images with `"info": {}` are converted and typed properly
     # (upstream #1169 only falls back to sending animated WebP as a file):
     # - https://github.com/mautrix/telegram/pull/1167
     # - https://github.com/mautrix/telegram/pull/1169
