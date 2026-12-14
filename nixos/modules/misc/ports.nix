@@ -129,8 +129,6 @@
       http-alternative = 8080;
       home-assistant = 8123;
       https-alternative = 8443;
-      # the http listener behind the https-alternative split
-      https-internal = 9443;
       zerotier = 9993;
       dn42-mesh-min = 19000;
       # interval: no ports here

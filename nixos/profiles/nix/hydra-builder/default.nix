@@ -13,7 +13,7 @@ in
   imports = [ ../../boot/secure-boot/_keys.nix ];
   services.hydra-builder = {
     enable = true;
-    queueRunnerAddr = "https://hydra-runner.li7g.com:${toString config.ports.https-alternative}";
+    queueRunnerAddr = "https://hydra-runner.li7g.com:${toString config.ports.hydra-grpc}";
     mtls = {
       serverRootCaCertPath = caCertFile;
       clientCertPath = pkgs.writeText "hydra-builder-cert.pem" data.hosts.${hostName}.mtls_cert_chain_pem;

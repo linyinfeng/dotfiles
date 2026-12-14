@@ -25,10 +25,10 @@
         };
       };
       services.nginx.appendHttpConfig = ''
-        # the asset base follows the real host; the split reaches this listener on
-        # ports.https-internal, so the client came in on ports.https-alternative
+        # the asset base follows the real host; include the port when reached on
+        # ports.https-alternative because $host drops it
         map $server_port $hydra_base {
-          "${toString config.ports.https-internal}" "$scheme://$host:${toString config.ports.https-alternative}/";
+          "${toString config.ports.https-alternative}" "$scheme://$host:${toString config.ports.https-alternative}/";
           default "$scheme://$host/";
         }
       '';

@@ -52,7 +52,7 @@ in
     appendHttpConfig = ''
       map "$host:$server_port" $transmission_authority {
         default "";
-        "transmission.li7g.com:${toString ports.https-internal}" "transmission.li7g.com:${toString ports.https-alternative}";
+        "transmission.li7g.com:${toString ports.https-alternative}" "transmission.li7g.com:${toString ports.https-alternative}";
         "transmission.li7g.com:${toString ports.https}" "transmission.li7g.com";
         "transmission.ts.li7g.com:${toString ports.https}" "transmission.ts.li7g.com";
       }

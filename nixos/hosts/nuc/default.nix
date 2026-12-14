@@ -220,11 +220,6 @@ in
     # nginx
     {
       services.nginx = {
-        # The https-alternative stream proxy forwards to https-internal (9443);
-        # keep redirects relative so nginx does not leak :9443 in Location headers.
-        appendHttpConfig = ''
-          absolute_redirect off;
-        '';
         defaultListen = [
           {
             addr = "0.0.0.0";
@@ -241,10 +236,9 @@ in
             port = config.ports.http-alternative;
             ssl = false;
           }
-          # reached only through the ports.https-alternative split below
           {
-            addr = "127.0.0.1";
-            port = config.ports.https-internal;
+            addr = "0.0.0.0";
+            port = config.ports.https-alternative;
             ssl = true;
           }
           {
@@ -263,25 +257,11 @@ in
             ssl = false;
           }
           {
-            addr = "[::1]";
-            port = config.ports.https-internal;
+            addr = "[::]";
+            port = config.ports.https-alternative;
             ssl = true;
           }
         ];
-        # builders reach the queue runner through ports.https-alternative: its own
-        # SNI goes to gRPC, everything else to the ports.https-internal http listener
-        streamConfig = ''
-          map $ssl_preread_server_name $hydra_queue_runner {
-            hydra-runner.li7g.com  [::1]:${toString config.ports.hydra-grpc};
-            default                127.0.0.1:${toString config.ports.https-internal};
-          }
-          server {
-            listen ${toString config.ports.https-alternative};
-            listen [::]:${toString config.ports.https-alternative};
-            ssl_preread on;
-            proxy_pass $hydra_queue_runner;
-          }
-        '';
       };
       networking.firewall.allowedTCPPorts = with config.ports; [
         http-alternative

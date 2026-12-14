@@ -101,7 +101,7 @@ in
     appendHttpConfig = ''
       map "$host:$server_port" $pi_web_authority {
         default "";
-        "pi-web.li7g.com:${toString ports.https-internal}" "pi-web.li7g.com:${toString ports.https-alternative}";
+        "pi-web.li7g.com:${toString ports.https-alternative}" "pi-web.li7g.com:${toString ports.https-alternative}";
         "pi-web.li7g.com:${toString ports.https}" "pi-web.li7g.com";
         "pi-web.ts.li7g.com:${toString ports.https}" "pi-web.ts.li7g.com";
       }

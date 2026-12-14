@@ -63,7 +63,7 @@ in
     appendHttpConfig = ''
       map "$host:$server_port" $agent_authority {
         default "";
-        "agent.li7g.com:${toString ports.https-internal}" "agent.li7g.com:${toString ports.https-alternative}";
+        "agent.li7g.com:${toString ports.https-alternative}" "agent.li7g.com:${toString ports.https-alternative}";
         "agent.li7g.com:${toString ports.https}" "agent.li7g.com";
         "agent.ts.li7g.com:${toString ports.https}" "agent.ts.li7g.com";
       }

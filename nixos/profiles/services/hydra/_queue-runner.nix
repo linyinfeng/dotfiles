@@ -11,9 +11,9 @@ let
   restPort = config.ports.hydra-rest;
 in
 {
-  # exposed by the ports.https-alternative SNI split in hosts/nuc: that name goes to
-  # this gRPC port, everything else to the ports.https-internal http listener
+  # exposed directly on ports.hydra-grpc with mTLS for remote builders
   services.hydra.queueRunner = {
+    grpc.address = "[::]";
     grpc.port = grpcPort;
     rest.port = restPort;
     # emulated aarch64/i686 builds compile single crates silently for hours,
@@ -47,4 +47,6 @@ in
   systemd.services.hydra-queue-runner.serviceConfig.SupplementaryGroups = [
     config.users.groups.nix-access-tokens.name
   ];
+
+  networking.firewall.allowedTCPPorts = [ grpcPort ];
 }
