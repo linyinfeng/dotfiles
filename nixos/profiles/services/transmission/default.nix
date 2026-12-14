@@ -9,6 +9,11 @@ let
   inherit (config) ports;
   rpcPort = ports.transmission-rpc;
   dufsPort = ports.dufs-transmission;
+  transmissionRpc.proxyPass = "http://localhost:${toString config.services.transmission.settings.rpc-port}";
+  tlsSettings = {
+    forceSSL = true;
+    inherit (config.security.acme.tfCerts."li7g_com".nginxSettings) sslCertificate sslCertificateKey;
+  };
 in
 {
   world.profiles.services.personal-oidc.enable = lib.mkDefault true;
@@ -52,22 +57,17 @@ in
         "transmission.ts.li7g.com:${toString ports.https}" "transmission.ts.li7g.com";
       }
     '';
-    virtualHosts."transmission.*" = {
-      forceSSL = true;
-      inherit (config.security.acme.tfCerts."li7g_com".nginxSettings) sslCertificate sslCertificateKey;
+    virtualHosts."transmission.li7g.com" = tlsSettings // {
+      serverAliases = [ "transmission.ts.li7g.com" ];
+      extraConfig = ''
+        if ($transmission_authority = "") { return 421; }
+      '';
       locations = personalOidc.nginxLocations "$transmission_authority" // {
-        "/transmission".proxyPass =
-          "http://localhost:${toString config.services.transmission.settings.rpc-port}";
-        "= /files" = {
-          extraConfig = ''
-            if ($transmission_authority = "") { return 421; }
-            return 301 /files/;
-          '';
-        };
+        "/transmission" = transmissionRpc;
+        "= /files".extraConfig = "return 301 /files/;";
         "/files/" = {
           proxyPass = "http://127.0.0.1:${toString dufsPort}";
           extraConfig = ''
-            if ($transmission_authority = "") { return 421; }
             ${personalOidc.authRequest}
             ${personalOidc.loginRedirect}
             client_max_body_size 0;
@@ -75,6 +75,10 @@ in
           '';
         };
       };
+    };
+    # RPC-only on non-OIDC hostnames (e.g. dn42 / zerotier)
+    virtualHosts."transmission.*" = tlsSettings // {
+      locations."/transmission" = transmissionRpc;
     };
   };
 
