@@ -56,6 +56,15 @@ resource "cloudflare_worker_version" "zitadel_preuserinfo" {
           project_id = zitadel_project.forgejo.id
           claim_key  = "forgejo_roles"
         }
+        (nonsensitive(zitadel_application_oidc.agent_ssh.client_id)) = {
+          project_id = zitadel_project.agent_ssh.id
+          claim_key  = "agent_ssh_roles"
+          role_claims = {
+            agent = {
+              linux_username = "agent"
+            }
+          }
+        }
       })
     },
   ]
