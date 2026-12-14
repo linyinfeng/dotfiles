@@ -13,6 +13,7 @@ in
 {
   imports = [
     ./_filebrowser.nix
+    ./_oidc-pam.nix
     ./_pi-web.nix
     ./_hermes-web.nix
   ];
