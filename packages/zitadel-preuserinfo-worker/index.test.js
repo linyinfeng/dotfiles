@@ -36,7 +36,11 @@ const env = {
     [AGENT_SSH_CLIENT_ID]: {
       project_id: AGENT_SSH_PROJECT_ID,
       claim_key: "agent_ssh_roles",
-      username_claim_key: "linux_username",
+      role_claims: {
+        agent: {
+          linux_username: "agent",
+        },
+      },
     },
   }),
 };
@@ -261,14 +265,62 @@ test("rejects wrong path, wrong method, missing/malformed env, and upstream JWKS
       ZITADEL_ISSUER,
       ORG_ID,
       CLIENT_ROLE_CLAIMS: JSON.stringify({
-        c1: { project_id: "p1", claim_key: "roles", username_claim_key: "" },
+        c1: { project_id: "p1", claim_key: "roles", role_claims: [] },
       }),
     },
     {
       ZITADEL_ISSUER,
       ORG_ID,
       CLIENT_ROLE_CLAIMS: JSON.stringify({
-        c1: { project_id: "p1", claim_key: "roles", username_claim_key: 123 },
+        c1: {
+          project_id: "p1",
+          claim_key: "roles",
+          role_claims: { agent: "agent" },
+        },
+      }),
+    },
+    {
+      ZITADEL_ISSUER,
+      ORG_ID,
+      CLIENT_ROLE_CLAIMS: JSON.stringify({
+        c1: {
+          project_id: "p1",
+          claim_key: "roles",
+          role_claims: { agent: { "": "agent" } },
+        },
+      }),
+    },
+    {
+      ZITADEL_ISSUER,
+      ORG_ID,
+      CLIENT_ROLE_CLAIMS: JSON.stringify({
+        c1: {
+          project_id: "p1",
+          claim_key: "roles",
+          role_claims: { agent: { roles: "agent" } },
+        },
+      }),
+    },
+    {
+      ZITADEL_ISSUER,
+      ORG_ID,
+      CLIENT_ROLE_CLAIMS: JSON.stringify({
+        c1: {
+          project_id: "p1",
+          claim_key: "roles",
+          role_claims: { agent: { linux_username: "" } },
+        },
+      }),
+    },
+    {
+      ZITADEL_ISSUER,
+      ORG_ID,
+      CLIENT_ROLE_CLAIMS: JSON.stringify({
+        c1: {
+          project_id: "p1",
+          claim_key: "roles",
+          role_claims: { agent: { linux_username: 123 } },
+        },
       }),
     },
   ]) {
@@ -307,7 +359,7 @@ test("verifyJwsPayload, parseClientRoleClaims, and buildPreUserinfoResponse help
   });
 });
 
-test("single active role with username_claim_key emits both role array and string username", async () => {
+test("active role_claims emit configured string claims even with unmapped extra roles", async () => {
   const jws = await signPayload(
     {
       function: "function/preuserinfo",
@@ -317,7 +369,7 @@ test("single active role with username_claim_key emits both role array and strin
         {
           projectId: AGENT_SSH_PROJECT_ID,
           state: 1,
-          roles: ["agent", "agent"],
+          roles: ["agent", "auditor", "agent"],
         },
         {
           projectId: HYDRA_PROJECT_ID,
@@ -332,23 +384,18 @@ test("single active role with username_claim_key emits both role array and strin
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), {
     append_claims: [
-      { key: "agent_ssh_roles", value: ["agent"] },
+      { key: "agent_ssh_roles", value: ["agent", "auditor"] },
       { key: "linux_username", value: "agent" },
     ],
   });
 });
 
-test("zero or multiple active roles with username_claim_key omit username claim to fail closed", async () => {
+test("zero, inactive, unmapped, or prototype roles omit role_claims", async () => {
   for (const userGrants of [
     [],
     [{ projectId: AGENT_SSH_PROJECT_ID, state: 2, roles: ["agent"] }],
-    [
-      {
-        projectId: AGENT_SSH_PROJECT_ID,
-        state: 1,
-        roles: ["agent", "other"],
-      },
-    ],
+    [{ projectId: AGENT_SSH_PROJECT_ID, state: 1, roles: ["auditor"] }],
+    [{ projectId: AGENT_SSH_PROJECT_ID, state: 1, roles: ["toString"] }],
   ]) {
     const jws = await signPayload(
       {
@@ -365,6 +412,82 @@ test("zero or multiple active roles with username_claim_key omit username claim 
     assert.equal(body.append_claims.length, 1);
     assert.equal(body.append_claims[0].key, "agent_ssh_roles");
   }
+});
+
+test("conflicting role_claims fail closed while matching role_claims still emit", async () => {
+  const multiRoleEnv = {
+    ZITADEL_ISSUER,
+    ORG_ID,
+    CLIENT_ROLE_CLAIMS: JSON.stringify({
+      [AGENT_SSH_CLIENT_ID]: {
+        project_id: AGENT_SSH_PROJECT_ID,
+        claim_key: "agent_ssh_roles",
+        role_claims: {
+          agent: { linux_username: "agent" },
+          other_user: { linux_username: "other" },
+          agent_alias: { linux_username: "agent" },
+        },
+      },
+    }),
+  };
+
+  const conflictJws = await signPayload(
+    {
+      function: "function/preuserinfo",
+      org: { id: ORG_ID },
+      application: { client_id: AGENT_SSH_CLIENT_ID },
+      user_grants: [
+        {
+          projectId: AGENT_SSH_PROJECT_ID,
+          state: 1,
+          roles: ["agent", "other_user", "agent_alias"],
+        },
+      ],
+    },
+    rsaKey,
+  );
+  const conflictRes = await app.request(
+    "/",
+    { method: "POST", body: conflictJws },
+    multiRoleEnv,
+  );
+  assert.equal(conflictRes.status, 200);
+  assert.deepEqual(await conflictRes.json(), {
+    append_claims: [
+      {
+        key: "agent_ssh_roles",
+        value: ["agent", "other_user", "agent_alias"],
+      },
+    ],
+  });
+
+  const agreeJws = await signPayload(
+    {
+      function: "function/preuserinfo",
+      org: { id: ORG_ID },
+      application: { client_id: AGENT_SSH_CLIENT_ID },
+      user_grants: [
+        {
+          projectId: AGENT_SSH_PROJECT_ID,
+          state: 1,
+          roles: ["agent", "agent_alias"],
+        },
+      ],
+    },
+    rsaKey,
+  );
+  const agreeRes = await app.request(
+    "/",
+    { method: "POST", body: agreeJws },
+    multiRoleEnv,
+  );
+  assert.equal(agreeRes.status, 200);
+  assert.deepEqual(await agreeRes.json(), {
+    append_claims: [
+      { key: "agent_ssh_roles", value: ["agent", "agent_alias"] },
+      { key: "linux_username", value: "agent" },
+    ],
+  });
 });
 
 async function makeKeyPair(alg, kid) {

@@ -101,14 +101,39 @@ export function parseClientRoleClaims(raw) {
       entry.project_id.length === 0 ||
       typeof entry.claim_key !== "string" ||
       entry.claim_key.length === 0 ||
-      (entry.username_claim_key !== undefined &&
-        (typeof entry.username_claim_key !== "string" ||
-          entry.username_claim_key.length === 0))
+      (entry.role_claims !== undefined &&
+        !isValidRoleClaims(entry.role_claims, entry.claim_key))
     ) {
       return null;
     }
   }
   return parsed;
+}
+
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function isValidRoleClaims(roleClaims, claimKey) {
+  if (!isPlainObject(roleClaims)) {
+    return false;
+  }
+  for (const [role, claims] of Object.entries(roleClaims)) {
+    if (role.length === 0 || !isPlainObject(claims)) {
+      return false;
+    }
+    for (const [key, value] of Object.entries(claims)) {
+      if (
+        key.length === 0 ||
+        key === claimKey ||
+        typeof value !== "string" ||
+        value.length === 0
+      ) {
+        return false;
+      }
+    }
+  }
+  return true;
 }
 
 export function buildPreUserinfoResponse(payload, env, parsedClaims) {
@@ -155,10 +180,29 @@ export function buildPreUserinfoResponse(payload, env, parsedClaims) {
     }
   }
 
-  const roleList = Array.from(roles);
-  const appendClaims = [{ key: entry.claim_key, value: roleList }];
-  if (entry.username_claim_key && roleList.length === 1) {
-    appendClaims.push({ key: entry.username_claim_key, value: roleList[0] });
+  const appendClaims = [{ key: entry.claim_key, value: Array.from(roles) }];
+  if (entry.role_claims) {
+    const derived = new Map();
+    const conflicted = new Set();
+    for (const role of roles) {
+      if (!Object.hasOwn(entry.role_claims, role)) {
+        continue;
+      }
+      for (const [key, value] of Object.entries(entry.role_claims[role])) {
+        if (conflicted.has(key)) {
+          continue;
+        }
+        if (derived.has(key) && derived.get(key) !== value) {
+          derived.delete(key);
+          conflicted.add(key);
+          continue;
+        }
+        derived.set(key, value);
+      }
+    }
+    for (const [key, value] of derived) {
+      appendClaims.push({ key, value });
+    }
   }
 
   return {
