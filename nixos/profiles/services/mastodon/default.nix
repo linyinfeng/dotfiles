@@ -5,8 +5,8 @@
   ...
 }:
 let
-  # Units that read the S3 credentials from sops.templates."mastodon-extra-env".
-  s3Units = [
+  # Units that read credentials/secrets from sops.templates."mastodon-extra-env".
+  extraEnvUnits = [
     "mastodon-media-auto-remove.service"
     "mastodon-sidekiq-all.service"
     "mastodon-web.service"
@@ -54,6 +54,18 @@ lib.mkMerge [
         S3_REGION = config.lib.self.data.b2_s3_region;
         S3_ENDPOINT = config.lib.self.data.b2_s3_api_url;
         S3_ALIAS_HOST = "b2.li7g.com/file/${config.lib.self.data.b2_mastodon_media_bucket_name}";
+        OIDC_ENABLED = "true";
+        OIDC_DISPLAY_NAME = "Zitadel";
+        OIDC_ISSUER = config.lib.self.data.zitadel_issuer;
+        OIDC_DISCOVERY = "true";
+        OIDC_SCOPE = "openid,profile,email";
+        OIDC_UID_FIELD = "sub";
+        OIDC_CLIENT_ID = config.lib.self.data.zitadel_mastodon_client_id;
+        OIDC_REDIRECT_URI = "https://mastodon.li7g.com/auth/auth/openid_connect/callback";
+        OIDC_CLIENT_AUTH_METHOD = "basic";
+        OIDC_USE_PKCE = "true";
+        OIDC_IDP_LOGOUT_REDIRECT_URI = "https://mastodon.li7g.com/";
+        OMNIAUTH_ONLY = "true";
       };
       extraEnvFiles = [ config.sops.templates."mastodon-extra-env".path ];
       webProcesses = 0;
@@ -67,6 +79,7 @@ lib.mkMerge [
     sops.templates."mastodon-extra-env".content = ''
       AWS_ACCESS_KEY_ID=${config.sops.placeholder."b2_mastodon_media_key_id"}
       AWS_SECRET_ACCESS_KEY=${config.sops.placeholder."b2_mastodon_media_access_key"}
+      OIDC_CLIENT_SECRET=${config.sops.placeholder."zitadel_mastodon_client_secret"}
     '';
     services.postgresql.ensureDatabases = [ "mastodon" ];
     services.postgresql.ensureUsers = [
@@ -81,11 +94,15 @@ lib.mkMerge [
     };
     sops.secrets."b2_mastodon_media_key_id" = {
       terraformOutput.enable = true;
-      restartUnits = s3Units;
+      restartUnits = extraEnvUnits;
     };
     sops.secrets."b2_mastodon_media_access_key" = {
       terraformOutput.enable = true;
-      restartUnits = s3Units;
+      restartUnits = extraEnvUnits;
+    };
+    sops.secrets."zitadel_mastodon_client_secret" = {
+      terraformOutput.enable = true;
+      restartUnits = extraEnvUnits;
     };
   }
 
