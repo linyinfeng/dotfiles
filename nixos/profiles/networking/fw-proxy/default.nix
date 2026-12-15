@@ -95,4 +95,10 @@ lib.mkMerge [
       ) profiles
     );
   }
+  (lib.mkIf cfg.externalController.expose {
+    services.nginx.virtualHosts."${hostName}.*" = {
+      forceSSL = true;
+      inherit (config.security.acme.tfCerts."li7g_com".nginxSettings) sslCertificate sslCertificateKey;
+    };
+  })
 ]
