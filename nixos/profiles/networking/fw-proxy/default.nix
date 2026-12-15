@@ -97,6 +97,7 @@ lib.mkMerge [
   }
   (lib.mkIf cfg.externalController.expose {
     services.nginx.virtualHosts."${hostName}.*" = {
+      serverAliases = [ "localhost.*" ];
       forceSSL = true;
       inherit (config.security.acme.tfCerts."li7g_com".nginxSettings) sslCertificate sslCertificateKey;
     };
