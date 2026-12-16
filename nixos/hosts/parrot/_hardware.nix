@@ -37,127 +37,143 @@ lib.mkMerge [
       options kvm-amd nested=1
     '';
 
-    home-manager.users.yinfeng.services.kanshi.settings =
+    home-manager.users.yinfeng =
       let
         embedded = "eDP-1";
         labMonitor = "Lenovo Group Limited P27h-20 U5HCT52K";
         dormMonitor = "SKYDATA S.P.A. 24X1Q Unknown";
         portableMonitor = "ASEM S.p.A. ASM-125FC Unknown";
         captureCard = "A/Vaux Electronics AVT GC551G2 Unknown";
+        dormColor = {
+          color_profile = "${./_icc/24X1Q.icc}";
+          sdr_gamut = "srgb";
+        };
       in
-      [
-        {
-          output = {
-            criteria = embedded;
-            scale = 2.0;
-            adaptiveSync = true;
+      {
+        programs.umbriel.settings.output = {
+          ${embedded} = {
+            color_profile = "${./_icc/eDP-1.icc}";
+            sdr_gamut = "srgb";
           };
-        }
-        {
-          output = {
-            criteria = labMonitor;
-            scale = 1.0;
-          };
-        }
-        {
-          output = {
-            criteria = dormMonitor;
-            scale = 1.25;
-          };
-        }
-        {
-          output = {
-            criteria = portableMonitor;
-            scale = 1.25;
-          };
-        }
-        {
-          output = {
-            criteria = captureCard;
-            scale = 1440.0 / 1080.0;
-            mode = "2560x1440@59.951Hz";
-          };
-        }
-        {
-          profile = {
-            name = "undocked";
-            outputs = [
-              { criteria = embedded; }
-            ];
-          };
-        }
-        {
-          profile = {
-            name = "docked-lab";
-            outputs = [
-              {
-                criteria = labMonitor;
-                position = "0,0";
-              }
-              {
-                criteria = embedded;
-                position = "2560,580";
-              }
-            ];
-          };
-        }
-        {
-          profile = {
-            name = "docked-lab-single";
-            outputs = [
-              {
-                criteria = labMonitor;
-                position = "0,0";
-              }
-            ];
-          };
-        }
-        {
-          profile = {
-            name = "docked-dorm";
-            outputs = [
-              {
-                criteria = dormMonitor;
-                position = "0,0";
-              }
-              {
-                criteria = embedded;
-                position = "2048,192";
-              }
-            ];
-          };
-        }
-        {
-          profile = {
-            name = "docked-capture-card";
-            outputs = [
-              {
-                criteria = embedded;
-                position = "2134,255";
-              }
-              {
-                criteria = captureCard;
-                position = "212,134";
-              }
-            ];
-          };
-        }
-        {
-          profile = {
-            name = "with-portable-monitor";
-            outputs = [
-              {
-                criteria = embedded;
-                position = "0,0";
-              }
-              {
-                criteria = portableMonitor;
-                position = "1536,96";
-              }
-            ];
-          };
-        }
-      ];
+          ${dormMonitor} = dormColor;
+          # The capture card passes through to the 24X1Q monitor.
+          ${captureCard} = dormColor;
+        };
+
+        services.kanshi.settings = [
+          {
+            output = {
+              criteria = embedded;
+              scale = 2.0;
+              adaptiveSync = true;
+            };
+          }
+          {
+            output = {
+              criteria = labMonitor;
+              scale = 1.0;
+            };
+          }
+          {
+            output = {
+              criteria = dormMonitor;
+              scale = 1.25;
+            };
+          }
+          {
+            output = {
+              criteria = portableMonitor;
+              scale = 1.25;
+            };
+          }
+          {
+            output = {
+              criteria = captureCard;
+              scale = 1440.0 / 1080.0;
+              mode = "2560x1440@59.951Hz";
+            };
+          }
+          {
+            profile = {
+              name = "undocked";
+              outputs = [
+                { criteria = embedded; }
+              ];
+            };
+          }
+          {
+            profile = {
+              name = "docked-lab";
+              outputs = [
+                {
+                  criteria = labMonitor;
+                  position = "0,0";
+                }
+                {
+                  criteria = embedded;
+                  position = "2560,580";
+                }
+              ];
+            };
+          }
+          {
+            profile = {
+              name = "docked-lab-single";
+              outputs = [
+                {
+                  criteria = labMonitor;
+                  position = "0,0";
+                }
+              ];
+            };
+          }
+          {
+            profile = {
+              name = "docked-dorm";
+              outputs = [
+                {
+                  criteria = dormMonitor;
+                  position = "0,0";
+                }
+                {
+                  criteria = embedded;
+                  position = "2048,192";
+                }
+              ];
+            };
+          }
+          {
+            profile = {
+              name = "docked-capture-card";
+              outputs = [
+                {
+                  criteria = embedded;
+                  position = "2134,255";
+                }
+                {
+                  criteria = captureCard;
+                  position = "212,134";
+                }
+              ];
+            };
+          }
+          {
+            profile = {
+              name = "with-portable-monitor";
+              outputs = [
+                {
+                  criteria = embedded;
+                  position = "0,0";
+                }
+                {
+                  criteria = portableMonitor;
+                  position = "1536,96";
+                }
+              ];
+            };
+          }
+        ];
+      };
   }
 
   # powertop tweaks
