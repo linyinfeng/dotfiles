@@ -7,6 +7,7 @@
     settings = {
       port = config.ports.livekit;
       bind_addresses = [ "127.0.0.1" ];
+      prometheus.port = config.ports.livekit-metrics;
       rtc = {
         tcp_port = config.ports.livekit-rtc-tcp;
         port_range_start = config.ports.livekit-rtc-udp-min;
@@ -123,5 +124,10 @@
       restartUnits = [ "lk-jwt-service.service" ];
     };
     "acme_li7g_com_private_key_pem".restartUnits = [ "livekit.service" ];
+  };
+
+  services.vector.promScrapes.livekit = {
+    endpoint = "http://127.0.0.1:${toString config.ports.livekit-metrics}/metrics";
+    after = [ "livekit.service" ];
   };
 }

@@ -52,6 +52,7 @@
       matrix-auth-internal = 3094;
       livekit = 3095;
       lk-jwt-service = 3096;
+      livekit-metrics = 3097;
       mautrix-telegram-appservice = 3100;
       garage-rpc = 3110;
       garage-s3 = 3111;

@@ -31,6 +31,10 @@ Managed by Terraform in [main.tf](../../stages/grafana/main.tf).
   - Upstream: [element-hq/synapse][synapse-upstream]
   - Adaptations: drop `__inputs`, `description`, and datasource variable; pin
     datasource to `victoriametrics`.
+- **`livekit.json`** (`v1.14.0`)
+  - Upstream: [livekit/livekit][livekit-upstream]
+  - Adaptations: set title to `LiveKit`; drop `__inputs`; pin panel
+    datasource to `victoriametrics`.
 - **`minecraft.json`** (Grafana.com [14755][mc-gnet])
   - Currently commented out in `main.tf`.
 - **`system.json`**, **`http-response.json`**
@@ -49,6 +53,7 @@ Managed by Terraform in [main.tf](../../stages/grafana/main.tf).
 [vmauth-gnet]: https://grafana.com/grafana/dashboards/14191
 [garage-upstream]: https://git.deuxfleurs.fr/Deuxfleurs/garage/src/branch/main-v2/script/telemetry/grafana-garage-dashboard-prometheus.json
 [synapse-upstream]: https://github.com/element-hq/synapse/blob/develop/contrib/grafana/synapse.json
+[livekit-upstream]: https://github.com/livekit/livekit/blob/master/deploy/grafana/livekit-server-overview.json
 [mas-dashboard-pr]: https://github.com/element-hq/matrix-authentication-service/pull/4306
 [mc-gnet]: https://grafana.com/grafana/dashboards/14755
 
@@ -140,6 +145,25 @@ jq '
   | walk(if type == "string" and . == "${DS_PROMETHEUS}"
          then "victoriametrics" else . end)
   | .templating.list |= map(select(.type != "datasource"))
+' "$OUT" > "$OUT.tmp" && mv "$OUT.tmp" "$OUT"
+
+nix fmt
+```
+
+## Upgrading LiveKit Dashboard
+
+Set `LIVEKIT_VER` to the deployed version and run from the repo root:
+
+```bash
+LIVEKIT_VER="v1.14.0"
+LIVEKIT_URL="https://raw.githubusercontent.com/livekit/livekit/$LIVEKIT_VER"
+OUT="terraform/grafana/dashboards/livekit.json"
+
+curl -fsSL "$LIVEKIT_URL/deploy/grafana/livekit-server-overview.json" -o "$OUT"
+jq '
+  .title = "LiveKit"
+  | del(.__inputs)
+  | .panels |= map(.datasource = { type: "prometheus", uid: "victoriametrics" })
 ' "$OUT" > "$OUT.tmp" && mv "$OUT.tmp" "$OUT"
 
 nix fmt
