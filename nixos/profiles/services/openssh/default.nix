@@ -93,6 +93,11 @@ in
         User agent
         HostName nuc.li7g.com
         Port ${toString config.ports.ssh}
+
+      Host 809
+        HostName 119.45.203.75
+        Port 809
+        User lyf
     '';
   };
 
