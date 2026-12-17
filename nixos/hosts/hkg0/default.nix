@@ -12,6 +12,7 @@
           frp-server.enable = true;
           litellm.enable = true;
           matrix-rtc.enable = true;
+          matrix-rtc-stelpolva.enable = true;
           nuc-proxy.enable = true;
           postgresql.enable = true;
         };

@@ -622,3 +622,21 @@ output "lk_jwt_appservice_hs_token" {
   value     = random_password.lk_jwt_appservice_hs_token.result
   sensitive = true
 }
+
+resource "random_password" "lk_jwt_stelpolva_appservice_as_token" {
+  length  = 64
+  special = false
+}
+output "lk_jwt_stelpolva_appservice_as_token" {
+  value     = random_password.lk_jwt_stelpolva_appservice_as_token.result
+  sensitive = true
+}
+
+resource "random_password" "lk_jwt_stelpolva_appservice_hs_token" {
+  length  = 64
+  special = false
+}
+output "lk_jwt_stelpolva_appservice_hs_token" {
+  value     = random_password.lk_jwt_stelpolva_appservice_hs_token.result
+  sensitive = true
+}
