@@ -97,6 +97,12 @@ let
         code = 403;
       }
     ];
+    rtc = [
+      {
+        url = "https://rtc.li7g.com/livekit/jwt/healthz";
+        code = 200;
+      }
+    ];
     s3-web = [ ];
   };
   overrides = {

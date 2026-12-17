@@ -11,6 +11,7 @@
           atuin.enable = true;
           frp-server.enable = true;
           litellm.enable = true;
+          matrix-rtc.enable = true;
           nuc-proxy.enable = true;
           postgresql.enable = true;
         };
@@ -22,6 +23,8 @@
         "hermes-proxy.li7g.com"
         "hydra-proxy.*"
       ];
+
+      services.livekit.settings.rtc.interfaces.includes = [ "ens3" ];
 
       environment.global-persistence = {
         enable = true;

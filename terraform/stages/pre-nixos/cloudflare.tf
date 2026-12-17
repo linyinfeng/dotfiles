@@ -151,6 +151,7 @@ locals {
     pi-web          = { on = "nuc", proxy = false }
     portal          = { on = "mtl0", proxy = false }
     prebuilt-zip    = { on = "mtl0", proxy = false }
+    rtc             = { on = "hkg0", proxy = false }
     s3              = { on = "toucan", proxy = false }
     s3-web          = { on = "toucan", proxy = false }
     sicp-staging    = { on = "nuc", proxy = false }

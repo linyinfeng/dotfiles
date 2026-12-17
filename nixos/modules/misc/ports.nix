@@ -50,6 +50,8 @@
       matrix-metrics = 3092;
       matrix-auth = 3093;
       matrix-auth-internal = 3094;
+      livekit = 3095;
+      lk-jwt-service = 3096;
       mautrix-telegram-appservice = 3100;
       garage-rpc = 3110;
       garage-s3 = 3111;
@@ -105,6 +107,7 @@
       atticd = 3440;
       nix-cache-overlay = 3450;
       hongbao2026 = 3460;
+      turn = 3478;
       filebrowser-agent = 3480;
       ncro = 3490;
       forgejo = 3500;
@@ -123,9 +126,11 @@
       dufs-transmission = 3590;
 
       ipsec-nat-traversal = 4500;
+      turn-tls = 5349;
       postgresql = 5432;
       babel = 6696;
       jellyfin-auto-discovery-2 = 7359;
+      livekit-rtc-tcp = 7881;
       http-alternative = 8080;
       home-assistant = 8123;
       https-alternative = 8443;
@@ -147,7 +152,13 @@
       syncthing-discovery-yinfeng = 21027; # syncthing default
       syncthing-transfer-yinfeng = 22000; # syncthing default
       tailscale = 41641;
+      livekit-rtc-udp-min = 50000;
+      # interval: no ports here
+      livekit-rtc-udp-max = 51000;
       wireguard = 51820;
+      livekit-turn-relay-min = 52000;
+      # interval: no ports here
+      livekit-turn-relay-max = 53000;
     };
   };
 }

@@ -1,3 +1,9 @@
 {
-  "m.homeserver": { "base_url": "https://matrix.li7g.com" }
+  "m.homeserver": { "base_url": "https://matrix.li7g.com" },
+  "org.matrix.msc4143.rtc_foci": [
+    {
+      "type": "livekit",
+      "livekit_service_url": "https://rtc.li7g.com/livekit/jwt"
+    }
+  ]
 }

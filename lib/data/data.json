@@ -186,6 +186,10 @@
       "on": "mtl0",
       "proxy": false
     },
+    "rtc": {
+      "on": "hkg0",
+      "proxy": false
+    },
     "s3": {
       "on": "toucan",
       "proxy": false

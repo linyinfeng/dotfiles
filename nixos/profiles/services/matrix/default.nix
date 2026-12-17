@@ -114,6 +114,33 @@ lib.mkMerge [
 
         enable_registration = false;
 
+        experimental_features = {
+          msc4075_enabled = true;
+          msc4143_enabled = true;
+          msc4354_enabled = true;
+          msc4502_enabled = true;
+          msc4512_enabled = true;
+        };
+        max_event_delay_duration = "24h";
+        rc_delayed_event_mgmt = {
+          per_second = 1;
+          burst_count = 20;
+        };
+        matrix_rtc = {
+          transports = [
+            {
+              type = "m.livekit";
+              url = "wss://rtc.li7g.com/livekit/sfu";
+            }
+            {
+              type = "livekit";
+              url = "wss://rtc.li7g.com/livekit/sfu";
+              livekit_service_url = "https://rtc.li7g.com/livekit/jwt";
+            }
+          ];
+          advertise_msc4195_stable = true;
+        };
+
         media_retention = {
           # no retention for local media to keep stickers
           # local_media_lifetime = "180d";
@@ -539,6 +566,48 @@ lib.mkMerge [
       restartUnits = [ "matrix-synapse.service" ];
     };
     sops.secrets."matrix_njulug_appservice_hs_token" = {
+      terraformOutput.enable = true;
+      restartUnits = [ "matrix-synapse.service" ];
+    };
+  }
+
+  # lk-jwt-service
+  {
+    services.matrix-synapse.settings.app_service_config_files = [
+      config.sops.templates."matrix-lk-jwt-service-registration".path
+    ];
+    systemd.services.matrix-synapse.restartTriggers = [
+      config.sops.templates."matrix-lk-jwt-service-registration".file
+    ];
+    sops.templates."matrix-lk-jwt-service-registration" = {
+      owner = "matrix-synapse";
+      content = builtins.toJSON {
+        id = "lk-jwt-service";
+        as_token = config.sops.placeholder."lk_jwt_appservice_as_token";
+        hs_token = config.sops.placeholder."lk_jwt_appservice_hs_token";
+        sender_localpart = "_lk_jwt_service";
+        namespaces = {
+          users = [
+            {
+              exclusive = false;
+              regex = ".*";
+            }
+          ];
+        };
+        url = null;
+        "io.element.msc4502.scopes" = [
+          "urn:matrix:client:io.element.msc4502:rooms:is_joined"
+        ];
+        "io.element.msc4512.proxy_prefix" = "rtc/livekit";
+        "io.element.msc4512.proxy_url" = "https://rtc.li7g.com/livekit/jwt";
+      };
+    };
+
+    sops.secrets."lk_jwt_appservice_as_token" = {
+      terraformOutput.enable = true;
+      restartUnits = [ "matrix-synapse.service" ];
+    };
+    sops.secrets."lk_jwt_appservice_hs_token" = {
       terraformOutput.enable = true;
       restartUnits = [ "matrix-synapse.service" ];
     };
