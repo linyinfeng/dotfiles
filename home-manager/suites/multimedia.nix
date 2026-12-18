@@ -2,6 +2,7 @@
 {
   world.profiles = {
     browsers.enable = true;
+    crychic.enable = true;
     darkman.enable = true;
     dconf-proxy.enable = true;
     desktop-applications.enable = true;
