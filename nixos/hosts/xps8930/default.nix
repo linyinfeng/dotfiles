@@ -104,17 +104,11 @@ in
 
   services.frp-client = {
     enable = true;
-    settings = {
-      log.level = "info";
-      proxies = [
-        {
-          name = "ssh";
-          type = "tcp";
-          localIP = "127.0.0.1";
-          localPort = config.ports.ssh;
-          remotePort = config.ports.frp-xps8930-ssh;
-        }
-      ];
+    settings.log.level = "info";
+    transparentProxies.ssh = {
+      localPort = config.ports.ssh;
+      proxyPort = config.ports.frp-transparent-ssh;
+      remotePort = config.ports.frp-xps8930-ssh;
     };
   };
 
