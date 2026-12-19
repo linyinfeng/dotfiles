@@ -266,6 +266,8 @@ lib.mkMerge [
       };
     };
     systemd.timers.matrix-synapse-compress-state = {
+      # Experimental tool modifying Synapse DB internals; run the oneshot service manually after backup if needed.
+      enable = false;
       wantedBy = [ "timers.target" ];
       timerConfig = {
         OnCalendar = "weekly";
