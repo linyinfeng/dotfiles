@@ -17,7 +17,7 @@ buildNpmPackage {
     ];
   };
 
-  npmDepsHash = "sha256-uD4oxSVAJqMLPWAY0xW5ZgfU48KUbxCKhVW0bbVjTnU=";
+  npmDepsHash = "sha256-pBkurzRr+feQmxKru6RuF8zlKd4rpdcL4vdIRRwy0YI=";
 
   nativeBuildInputs = [ esbuild ];
   buildPhase = ''
