@@ -85,5 +85,13 @@
         ../patches/hydra-optional-nbf.patch
       ];
     });
+    # TODO drop once upstream godns (and nixpkgs-latest) caps getIPOnline retries
+    # (fixed in v3.4.5 / #319) and adds exponential backoff on consecutive IP
+    # lookup failures
+    godns = prev.godns.overrideAttrs (old: {
+      patches = (old.patches or [ ]) ++ [
+        ../patches/godns-ip-lookup-backoff.patch
+      ];
+    });
   })
 ]

@@ -43,6 +43,7 @@ in
             provider = "Cloudflare";
             login_token = config.sops.placeholder."cloudflare_token";
             resolver = "8.8.8.8";
+            interval = 600;
             debug_info = true;
           } godnsCfg.settings
         );
@@ -54,6 +55,12 @@ in
         script = ''
           ${godns} -c ${config.sops.templates."${godnsCfg.fullName}.json".path}
         '';
+        serviceConfig = {
+          Restart = "on-failure";
+          RestartSec = "30s";
+          RestartMaxDelaySec = "10min";
+          RestartSteps = 5;
+        };
         after = [ "network-online.target" ];
         requires = [ "network-online.target" ];
         wantedBy = [ "multi-user.target" ];

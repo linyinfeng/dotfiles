@@ -1,0 +1,400 @@
+diff --git a/pkg/lib/ip_helper.go b/pkg/lib/ip_helper.go
+index 2220252..1301e3c 100644
+--- a/pkg/lib/ip_helper.go
++++ b/pkg/lib/ip_helper.go
+@@ -25,12 +25,17 @@ import (
+ 	"github.com/TimothyYe/godns/internal/settings"
+ )
+ 
++const maxIPBackoff = 2 * time.Hour
++
+ type IPHelper struct {
+ 	reqURLs       []string
+ 	currentIP     string
+ 	mutex         sync.RWMutex
++	fetchMutex    sync.Mutex
+ 	configuration *settings.Settings
+ 	idx           int64
++	failCount     int
++	nextRetryAt   time.Time
+ }
+ 
+ var (
+@@ -42,6 +47,10 @@ func (helper *IPHelper) UpdateConfiguration(conf *settings.Settings) {
+ 	helper.mutex.Lock()
+ 	defer helper.mutex.Unlock()
+ 
++	helper.configuration = conf
++	helper.failCount = 0
++	helper.nextRetryAt = time.Time{}
++
+ 	// clear urls
+ 	helper.reqURLs = helper.reqURLs[:0]
+ 	// reset the index
+@@ -83,8 +92,8 @@ func GetIPHelperInstance(conf *settings.Settings) *IPHelper {
+ 
+ 		SafeGo(func() {
+ 			for {
+-				helperInstance.getCurrentIP()
+-				time.Sleep(time.Second * time.Duration(conf.Interval))
++				wait := helperInstance.getCurrentIP()
++				time.Sleep(wait)
+ 			}
+ 		})
+ 	})
+@@ -93,8 +102,12 @@ func GetIPHelperInstance(conf *settings.Settings) *IPHelper {
+ }
+ 
+ func (helper *IPHelper) GetCurrentIP() string {
++	helper.mutex.RLock()
++	current := helper.currentIP
++	helper.mutex.RUnlock()
++
+ 	// for the first load
+-	if helper.currentIP == "" {
++	if current == "" {
+ 		helper.getCurrentIP()
+ 	}
+ 
+@@ -104,11 +117,60 @@ func (helper *IPHelper) GetCurrentIP() string {
+ 	return helper.currentIP
+ }
+ 
+-func (helper *IPHelper) setCurrentIP(ip string) {
++func (helper *IPHelper) baseIntervalLocked() time.Duration {
++	if helper.configuration == nil || helper.configuration.Interval <= 0 {
++		return 5 * time.Minute
++	}
++	return time.Second * time.Duration(helper.configuration.Interval)
++}
++
++func (helper *IPHelper) baseInterval() time.Duration {
++	helper.mutex.RLock()
++	defer helper.mutex.RUnlock()
++	return helper.baseIntervalLocked()
++}
++
++func (helper *IPHelper) backoffDurationLocked(failCount int) time.Duration {
++	base := helper.baseIntervalLocked()
++	maxDelay := maxIPBackoff
++	if base > maxDelay {
++		maxDelay = base
++	}
++	delay := base
++	for i := 1; i < failCount; i++ {
++		if delay >= maxDelay || delay > maxDelay/2 {
++			return maxDelay
++		}
++		delay *= 2
++	}
++	return delay
++}
++
++func (helper *IPHelper) backoffDuration(failCount int) time.Duration {
++	helper.mutex.RLock()
++	defer helper.mutex.RUnlock()
++	return helper.backoffDurationLocked(failCount)
++}
++
++func (helper *IPHelper) recordSuccess(ip string) {
+ 	helper.mutex.Lock()
+ 	defer helper.mutex.Unlock()
+ 
+ 	helper.currentIP = ip
++	helper.failCount = 0
++	helper.nextRetryAt = time.Time{}
++}
++
++func (helper *IPHelper) recordFailure() time.Duration {
++	helper.mutex.Lock()
++	helper.failCount++
++	failCount := helper.failCount
++	wait := helper.backoffDurationLocked(failCount)
++	helper.nextRetryAt = time.Now().Add(wait)
++	helper.mutex.Unlock()
++
++	log.Warnf("IP lookup failed (%d consecutive), backing off for %s", failCount, wait)
++	return wait
+ }
+ 
+ func (helper *IPHelper) getNext() string {
+@@ -227,39 +289,64 @@ func isIPv4(ip string) bool {
+ }
+ 
+ // getCurrentIP gets an IP from either internet or specific interface, depending on configuration.
+-func (helper *IPHelper) getCurrentIP() {
++func (helper *IPHelper) getCurrentIP() time.Duration {
++	helper.fetchMutex.Lock()
++	defer helper.fetchMutex.Unlock()
++
++	helper.mutex.RLock()
++	conf := helper.configuration
++	hasMikrotik := conf != nil && conf.Mikrotik.Enabled
++	hasURLs := len(helper.reqURLs) > 0
++	ipInterface := ""
++	if conf != nil {
++		ipInterface = conf.IPInterface
++	}
++	nextRetryAt := helper.nextRetryAt
++	base := helper.baseIntervalLocked()
++	helper.mutex.RUnlock()
++
++	if !hasMikrotik && !hasURLs && ipInterface == "" {
++		return base
++	}
++
++	if !nextRetryAt.IsZero() && time.Now().Before(nextRetryAt) {
++		return time.Until(nextRetryAt)
++	}
++
+ 	var err error
+ 	var ip string
+ 
+-	if helper.configuration.Mikrotik.Enabled {
++	if hasMikrotik {
+ 		ip = helper.getIPFromMikrotik()
+ 		if ip == "" {
+ 			log.Error("get ip from mikrotik failed. Fallback to get ip from onlinke if possible.")
+ 		} else {
+-			helper.setCurrentIP(ip)
+-			return
++			helper.recordSuccess(ip)
++			return base
+ 		}
+ 	}
+ 
+-	if len(helper.reqURLs) > 0 {
++	if hasURLs {
+ 		ip = helper.getIPOnline()
+ 		if ip == "" {
+ 			log.Error("get ip online failed. Fallback to get ip from interface if possible.")
+ 		} else {
+-			helper.setCurrentIP(ip)
+-			return
++			helper.recordSuccess(ip)
++			return base
+ 		}
+ 	}
+ 
+-	if helper.configuration.IPInterface != "" {
++	if ipInterface != "" {
+ 		ip, err = helper.getIPFromInterface()
+ 		if err != nil {
+ 			log.Error("get ip from interface failed. There is no more ways to try.")
+ 		} else {
+-			helper.setCurrentIP(ip)
+-			return
++			helper.recordSuccess(ip)
++			return base
+ 		}
+ 	}
++
++	return helper.recordFailure()
+ }
+ 
+ // getIPOnline gets public IP from internet.
+@@ -287,7 +374,11 @@ func (helper *IPHelper) getIPOnline() string {
+ 
+ 	var onlineIP string
+ 
+-	for {
++	helper.mutex.RLock()
++	maxAttempts := len(helper.reqURLs)
++	helper.mutex.RUnlock()
++
++	for attempt := 0; attempt < maxAttempts; attempt++ {
+ 		reqURL := helper.getNext()
+ 		req, _ := http.NewRequest("GET", reqURL, nil)
+ 
+@@ -299,36 +390,47 @@ func (helper *IPHelper) getIPOnline() string {
+ 
+ 		if err != nil {
+ 			log.Error("Cannot get IP:", err)
+-			time.Sleep(time.Millisecond * 300)
++			if attempt+1 < maxAttempts {
++				time.Sleep(time.Millisecond * 300)
++			}
+ 			continue
+ 		}
+ 
+ 		if response.StatusCode != http.StatusOK {
+ 			log.Error(fmt.Sprintf("request %v got httpCode:%v", reqURL, response.StatusCode))
++			response.Body.Close()
+ 			continue
+ 		}
+ 
+-		body, _ := io.ReadAll(response.Body)
++		body, err := io.ReadAll(response.Body)
++		if err != nil {
++			log.Errorf("request:%v failed to read response body: %v", reqURL, err)
++			response.Body.Close()
++			continue
++		}
+ 		ipReg := regexp.MustCompile(utils.IPPattern)
+-		onlineIP = ipReg.FindString(string(body))
+-		if onlineIP == "" {
++		candidateIP := ipReg.FindString(string(body))
++		if candidateIP == "" {
+ 			log.Error(fmt.Sprintf("request:%v failed to get online IP", reqURL))
++			response.Body.Close()
+ 			continue
+ 		}
+ 
+-		if isIPv4(onlineIP) {
++		if isIPv4(candidateIP) {
+ 			if strings.ToUpper(helper.configuration.IPType) != utils.IPV4 {
+-				log.Warnf("The online IP (%s) from %s is not IPV6, will skip it.", onlineIP, reqURL)
++				log.Warnf("The online IP (%s) from %s is not IPV6, will skip it.", candidateIP, reqURL)
++				response.Body.Close()
+ 				continue
+ 			}
+ 		} else {
+ 			if strings.ToUpper(helper.configuration.IPType) != utils.IPV6 {
+-				log.Warnf("The online IP (%s) from %s is not IPV4, will skip it.", onlineIP, reqURL)
++				log.Warnf("The online IP (%s) from %s is not IPV4, will skip it.", candidateIP, reqURL)
++				response.Body.Close()
+ 				continue
+ 			}
+ 		}
+ 
+-		log.Debugf("Get ip success by: %s, online IP: %s", reqURL, onlineIP)
++		log.Debugf("Get ip success by: %s, online IP: %s", reqURL, candidateIP)
+ 
+ 		err = response.Body.Close()
+ 		if err != nil {
+@@ -336,9 +438,7 @@ func (helper *IPHelper) getIPOnline() string {
+ 			continue
+ 		}
+ 
+-		if onlineIP == "" {
+-			log.Error("fail to get online IP")
+-		}
++		onlineIP = candidateIP
+ 
+ 		break
+ 	}
+diff --git a/pkg/lib/ip_helper_test.go b/pkg/lib/ip_helper_test.go
+index 33141b5..0046c2a 100644
+--- a/pkg/lib/ip_helper_test.go
++++ b/pkg/lib/ip_helper_test.go
+@@ -1,9 +1,14 @@
+ package lib
+ 
+ import (
++	"net/http"
++	"net/http/httptest"
++	"sync/atomic"
+ 	"testing"
++	"time"
+ 
+ 	"github.com/TimothyYe/godns/internal/settings"
++	"github.com/TimothyYe/godns/internal/utils"
+ )
+ 
+ func TestGetCurrentIP(t *testing.T) {
+@@ -40,3 +45,105 @@ func TestGetMikrotikIP(t *testing.T) {
+ 		t.Log("IP is:" + ip)
+ 	}
+ }
++
++func TestGetIPOnlineBoundedAttempts(t *testing.T) {
++	var hits1, hits2 atomic.Int32
++
++	srv1 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
++		hits1.Add(1)
++		w.Write([]byte("203.0.113.10"))
++	}))
++	defer srv1.Close()
++
++	srv2 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
++		hits2.Add(1)
++		w.WriteHeader(http.StatusInternalServerError)
++	}))
++	defer srv2.Close()
++
++	conf := &settings.Settings{
++		IPType:   utils.IPV6,
++		IPV6Urls: []string{srv1.URL, srv2.URL},
++		Interval: 600,
++	}
++	helper := &IPHelper{configuration: conf, idx: -1}
++	helper.UpdateConfiguration(conf)
++
++	if got := helper.getIPOnline(); got != "" {
++		t.Fatalf("expected empty IP, got %q", got)
++	}
++	if hits1.Load() != 1 || hits2.Load() != 1 {
++		t.Fatalf("expected 1 hit per server, got hits1=%d hits2=%d", hits1.Load(), hits2.Load())
++	}
++}
++
++func TestGetCurrentIPExponentialBackoffAndReset(t *testing.T) {
++	var hits atomic.Int32
++	var returnOK atomic.Bool
++
++	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
++		hits.Add(1)
++		if returnOK.Load() {
++			w.Write([]byte("2001:db8::1"))
++			return
++		}
++		w.WriteHeader(http.StatusServiceUnavailable)
++	}))
++	defer srv.Close()
++
++	conf := &settings.Settings{
++		IPType:   utils.IPV6,
++		IPV6Urls: []string{srv.URL},
++		Interval: 600,
++	}
++	helper := &IPHelper{configuration: conf, idx: -1}
++	helper.UpdateConfiguration(conf)
++
++	expected := []time.Duration{
++		10 * time.Minute,
++		20 * time.Minute,
++		40 * time.Minute,
++		80 * time.Minute,
++		2 * time.Hour,
++		2 * time.Hour,
++	}
++	for i, want := range expected {
++		if got := helper.backoffDuration(i + 1); got != want {
++			t.Fatalf("backoffDuration(%d) = %s, want %s", i+1, got, want)
++		}
++	}
++
++	wait := helper.getCurrentIP()
++	if wait <= 9*time.Minute || wait > 10*time.Minute {
++		t.Fatalf("first failure wait = %s, want ~10m", wait)
++	}
++	if hits.Load() != 1 {
++		t.Fatalf("expected 1 HTTP hit after first failure, got %d", hits.Load())
++	}
++	if helper.failCount != 1 {
++		t.Fatalf("expected failCount=1, got %d", helper.failCount)
++	}
++
++	// An immediate second lookup (e.g. via GetCurrentIP) must respect nextRetryAt.
++	_ = helper.GetCurrentIP()
++	if hits.Load() != 1 {
++		t.Fatalf("expected GetCurrentIP during backoff not to hit server, got %d hits", hits.Load())
++	}
++
++	// Simulate backoff window elapsing and server recovering.
++	helper.mutex.Lock()
++	helper.nextRetryAt = time.Now().Add(-time.Second)
++	helper.mutex.Unlock()
++	returnOK.Store(true)
++
++	wait = helper.getCurrentIP()
++	if wait != 10*time.Minute {
++		t.Fatalf("recovery wait = %s, want 10m", wait)
++	}
++	if got := helper.GetCurrentIP(); got != "2001:db8::1" {
++		t.Fatalf("expected IP 2001:db8::1, got %q", got)
++	}
++	if helper.failCount != 0 {
++		t.Fatalf("expected failCount reset to 0, got %d", helper.failCount)
++	}
++}
