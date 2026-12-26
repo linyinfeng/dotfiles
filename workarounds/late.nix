@@ -85,5 +85,42 @@
         ../patches/hydra-optional-nbf.patch
       ];
     });
+    # TODO drop once castxml supports LLVM 23 (ASTContext::getRawCommentNoCache)
+    castxml = prev.castxml.override {
+      llvmPackages = final.llvmPackages_22;
+    };
+    matrix-synapse-plugins = prev.matrix-synapse-plugins // {
+      # TODO drop once nixpkgs fixes matrix-synapse-s3-storage-provider pname
+      # to match its synapse-s3-storage-provider wheel metadata
+      matrix-synapse-s3-storage-provider =
+        prev.matrix-synapse-plugins.matrix-synapse-s3-storage-provider.overrideAttrs
+          {
+            dontCheckPythonMetadata = true;
+          };
+    };
+    # TODO drop once nixpkgs mission-center updates DEST_NVTOP_DIR for cargo 1.100's
+    # build/<pkg>/<hash>/out layout
+    mission-center = prev.mission-center.overrideAttrs (old: {
+      postPatch = (old.postPatch or "") + ''
+        mkdir -p "$NIX_BUILD_TOP/source/build/subprojects/magpie/src/debug/build/magpie-platform-linux"
+        ln -s ../native "$NIX_BUILD_TOP/source/build/subprojects/magpie/src/debug/build/magpie-platform-linux/native"
+      '';
+    });
+    # TODO drop once nixpkgs qq adds nettle_3 to buildInputs or upstream QQ links against nettle 4
+    qq = prev.qq.overrideAttrs (old: {
+      buildInputs =
+        (old.buildInputs or [ ]) ++ lib.optionals prev.stdenv.hostPlatform.isLinux [ final.nettle_3 ];
+    });
+    pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+      (_pyFinal: pyPrev: {
+        # TODO drop once fastmcp updates test_storage_data_structure snapshot for
+        # mcp_1's OAuthClientInformationFull.issuer field
+        fastmcp = pyPrev.fastmcp.overrideAttrs (old: {
+          disabledTests = (old.disabledTests or [ ]) ++ [
+            "test_storage_data_structure"
+          ];
+        });
+      })
+    ];
   })
 ]
