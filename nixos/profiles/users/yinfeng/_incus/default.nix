@@ -11,7 +11,7 @@ let
         "https://ostrich-incus.bunny-mountain.ts.net:8443"
       ];
       # Pinned leaf cert bypasses SAN checks for LAN/Tailscale URLs;
-      # after renewing via pre-nixos, push it with `incus admin update-certificate ostrich:`.
+      # ostrich's incus-host-cert-sync.service pushes renewals automatically.
       serverCertificate = config.lib.self.data.acme_li7g_com_certificate_pem;
       noProxy = [ "ostrich-incus.bunny-mountain.ts.net" ];
     };

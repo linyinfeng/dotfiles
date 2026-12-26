@@ -7,6 +7,7 @@
   imports = [
     ./_hardware.nix
     ./_image.nix
+    ./_incus-cert-sync.nix
   ];
 
   config = lib.mkMerge [
