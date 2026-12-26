@@ -96,6 +96,16 @@
         ];
       });
     };
+    llm-agents = prev.llm-agents // {
+      # TODO drop once numtide/llm-agents.nix relaxes httptools >= 0.9 and fixes
+      # pythonMetadataCheckPhase on hermes-agent-unwrapped (wheel name hermes_agent)
+      hermes-agent = prev.llm-agents.hermes-agent.override {
+        hermes-agent-unwrapped = prev.llm-agents.hermes-agent.unwrapped.overridePythonAttrs (old: {
+          dontCheckPythonMetadata = true;
+          pythonRelaxDeps = (old.pythonRelaxDeps or [ ]) ++ [ "httptools" ];
+        });
+      };
+    };
     # TODO drop once castxml supports LLVM 23 (ASTContext::getRawCommentNoCache)
     # https://github.com/NixOS/nixpkgs/pull/566321
     castxml = prev.castxml.override {

@@ -1,14 +1,12 @@
 {
   config,
-  inputs,
   lib,
   pkgs,
   ...
 }:
 let
   cfg = config.programs.hermes;
-  hermesPackages = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
-  hermesAgent = hermesPackages.hermes-agent.withPythonPackages (_: [ ]);
+  hermesAgent = pkgs.llm-agents.hermes-agent.withPythonPackages (_: [ ]);
   hermesHome = "${config.home.homeDirectory}/.hermes";
   dashboardEnabled = cfg.dashboard.port != null;
   telegramEnabled = cfg.telegram.envFile != null;
