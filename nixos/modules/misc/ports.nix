@@ -126,6 +126,7 @@
       vmauth = 3580;
       vmauth-internal = 3581;
       dufs-transmission = 3590;
+      frp-transparent-ssh = 3600;
 
       ipsec-nat-traversal = 4500;
       turn-tls = 5349;
