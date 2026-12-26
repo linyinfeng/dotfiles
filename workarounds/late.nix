@@ -55,12 +55,19 @@
         ../patches/zellij-terminal-follow-system-theme.patch
       ];
     });
+    # Keep skim on the unpatched zellij so it hits cache.nixos.org (skim only
+    # uses zellij in nativeCheckInputs).
+    # TODO drop together with the zellij-unwrapped patch above
+    skim = prev.skim.override {
+      zellij = prev.zellij.override {
+        inherit (prev) zellij-unwrapped;
+      };
+    };
     linyinfeng = prev.linyinfeng // {
       # TODO drop once upstream mautrix-telegram converts animated WebP images and
       # stickers to Telegram-playable animations/webm instead of raw file uploads
-      # and sniffs missing/generic info.mimetype from downloaded media bytes so
-      # stickers/images with `"info": {}` are converted and typed properly
-      # (upstream #1169 only falls back to sending animated WebP as a file):
+      # and sniffs application/octet-stream (0.2612.0 already sniffs empty
+      # info.MimeType and falls back to file upload for non-sticker animated WebP):
       # - https://github.com/mautrix/telegram/pull/1167
       # - https://github.com/mautrix/telegram/pull/1169
       # - https://github.com/mautrix/telegram/issues/1266
@@ -69,6 +76,18 @@
           ../patches/mautrix-telegram-animated-webp.patch
         ];
       });
+      # TODO drop once mstickereditor updates bindgen >= 0.72 (or nur-packages
+      # pins clang_21) to handle LLVM >= 22's removal of CXType_Elaborated:
+      # - https://github.com/NixOS/nixpkgs/issues/607211
+      # - https://github.com/NixOS/nixpkgs/issues/607215
+      mstickereditor = prev.linyinfeng.mstickereditor.override {
+        clang = final.llvmPackages_21.clang;
+        rustPlatform = final.rustPlatform // {
+          bindgenHook = final.rustPlatform.bindgenHook.override {
+            clang = final.llvmPackages_21.clang;
+          };
+        };
+      };
       # TODO drop once upstream scttfrdmn/oidc-pam sets Proxy: http.ProxyFromEnvironment
       # on the device flow HTTP transport in pkg/auth/device_flow.go
       oidc-pam = prev.linyinfeng.oidc-pam.overrideAttrs (old: {
@@ -107,8 +126,31 @@
       buildInputs =
         (old.buildInputs or [ ]) ++ lib.optionals prev.stdenv.hostPlatform.isLinux [ final.nettle_3 ];
     });
+    # TODO drop once gnustep-base Clang 23 fix reaches nixos-unstable
+    # (merged on master: https://github.com/NixOS/nixpkgs/pull/607236)
+    gnustep-base = prev.gnustep-base.overrideAttrs (old: {
+      patches = (old.patches or [ ]) ++ [
+        (final.fetchpatch {
+          url = "https://github.com/gnustep/libs-base/commit/bace6f54fd5fb882cb3adc79c87cc82d5c6d9c70.patch";
+          hash = "sha256-+dYOpMulyB2A4O2yILrE0EhrerEmhmN1jY4xwgdxcYo=";
+        })
+        (final.fetchpatch {
+          url = "https://github.com/gnustep/libs-base/commit/4a61eee44f537e5f83f68d447c29a6e5b6e40fdc.patch";
+          hash = "sha256-f3v4JxHnUnIoyfecXx4B051OKyWXLLpHrUZbP9N4WYI=";
+        })
+      ];
+    });
+    # TODO drop once nixpkgs fixes nix-du integration tests for cargo 1.100's
+    # build/<pkg>/<hash>/out layout (cli_test_dir::TestDir::cmd cannot locate binary):
+    # https://github.com/NixOS/nixpkgs/issues/607475
+    nix-du = prev.nix-du.overrideAttrs (old: {
+      postPatch = (old.postPatch or "") + ''
+        substituteInPlace tests/common.rs \
+          --replace-fail 't.cmd()' 'Command::new(env!("CARGO_BIN_EXE_nix-du"))'
+      '';
+    });
     pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
-      (_pyFinal: pyPrev: {
+      (pyFinal: pyPrev: {
         # TODO drop once fastmcp tests pass against nixpkgs's mcp_1 and xdist
         # (test_storage_data_structure snapshot mismatch + flaky test_stateless_proxy):
         # - https://github.com/NixOS/nixpkgs/issues/607352
@@ -116,6 +158,19 @@
         fastmcp = pyPrev.fastmcp.overridePythonAttrs {
           doCheck = false;
         };
+        # TODO drop once hid-parser pins flit-core_3 or supports flit-core 4:
+        # - https://github.com/NixOS/nixpkgs/issues/607147
+        # - https://github.com/NixOS/nixpkgs/pull/607160
+        hid-parser = pyPrev.hid-parser.override {
+          flit-core = pyFinal.flit-core_3;
+        };
+        # TODO drop once modal allows setuptools >= 84 in py/pyproject.toml
+        modal = pyPrev.modal.overridePythonAttrs (old: {
+          postPatch = (old.postPatch or "") + ''
+            substituteInPlace pyproject.toml \
+              --replace-fail '"setuptools>=83,<84"' '"setuptools>=83"'
+          '';
+        });
       })
     ];
   })
