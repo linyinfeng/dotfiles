@@ -7,7 +7,7 @@ let
   servers = {
     ostrich = {
       addresses = [
-        "https://192.168.3.6:8443"
+        "https://192.168.3.5:8443"
         "https://ostrich-incus.bunny-mountain.ts.net:8443"
       ];
       # Pinned leaf cert bypasses SAN checks for LAN/Tailscale URLs;
