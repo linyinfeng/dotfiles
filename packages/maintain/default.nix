@@ -130,7 +130,7 @@ let
 in
 python3Packages.buildPythonApplication {
   pname = "maintain";
-  version = "0-unstable";
+  version = "0";
 
   pyproject = true;
   src = ./.;
