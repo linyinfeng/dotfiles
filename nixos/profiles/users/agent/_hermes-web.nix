@@ -14,6 +14,11 @@ let
       ${personalOidc.authRequest}
       proxy_set_header Host ${dashboard};
       proxy_set_header Origin $hermes_origin;
+      proxy_set_header X-Real-IP $remote_addr;
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header X-Forwarded-Proto $scheme;
+      proxy_set_header X-Forwarded-Host $host;
+      proxy_set_header X-Forwarded-Server $hostname;
       proxy_read_timeout 600s;
     '';
   };
@@ -24,6 +29,7 @@ lib.mkIf config.world.profiles.services.personal-oidc.enable {
   services.nginx = {
     appendHttpConfig = ''
       map $host $hermes_authority {
+        default "";
         ${direct} ${direct}:${toString ports.https-alternative};
         ${proxied} ${proxied};
       }
