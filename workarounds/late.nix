@@ -1,6 +1,6 @@
 # Workarounds layered on top of ../flake/nixpkgs.nix, only for packages whose
 # upstream fix has not reached nixos-unstable yet.
-{ lib }:
+{ channelsOf, lib }:
 [
   (final: prev: {
     # Tests invoke rg and ssh-keygen, but upstream omits them from the test
@@ -184,4 +184,12 @@
       })
     ];
   })
+  (
+    final: prev:
+    lib.optionalAttrs prev.stdenv.hostPlatform.isStatic {
+      # TODO drop once pkgsStatic.gnutls builds on nixos-unstable without failing
+      # disallowedReferences on leancrypto (upstream hydra build 358540056 output rejected)
+      qemu-user = (channelsOf final).stable.pkgsStatic.qemu-user;
+    }
+  )
 ]
