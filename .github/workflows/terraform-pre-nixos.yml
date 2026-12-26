@@ -58,7 +58,7 @@ jobs:
         if: failure()
         run: |
           set -e
-          nix develop ./dotfiles --command sops exec-file infrastructure-secrets/terraform/outputs/pre-nixos.yaml 'yq ".ntfy_sh_topic_secret.value" "{}" > ntfy-topic-secret'
+          nix shell ./dotfiles#sops ./dotfiles#yq-go --command sops exec-file infrastructure-secrets/terraform/outputs/pre-nixos.yaml 'yq ".ntfy_sh_topic_secret.value" "{}" > ntfy-topic-secret'
           curl \
             --header "Title: Terraform pre-nixos" \
             --header "Tags: terraform" \
