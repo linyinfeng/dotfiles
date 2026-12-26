@@ -92,14 +92,7 @@ let
       p:
       (p.pname or null) == "olm"
       # zotero 10's runtime, EOL since 2026-10-13; drop once zotero 11 supports ESR 153
-      || (p.pname or null) == "firefox-esr-140-bin-unwrapped"
-      || (
-        (p.pname or null) == "electron"
-        && lib.elem (lib.versions.major (p.version or null)) [
-          "27"
-          "28"
-        ]
-      );
+      || (p.pname or null) == "firefox-esr-140-bin-unwrapped";
   };
 
   alternativeChannels = nixpkgsArgs: {

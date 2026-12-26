@@ -77,15 +77,8 @@
         ];
       });
     };
-    # TODO drop once nixpkgs updates hydra past 0-unstable-2026-12-03 (includes
-    # NixOS/hydra#2118 / 747cfe9d adding require_nbf for OIDC providers like
-    # Zitadel that omit the nbf claim)
-    hydra = prev.hydra.overrideAttrs (old: {
-      patches = (old.patches or [ ]) ++ [
-        ../patches/hydra-optional-nbf.patch
-      ];
-    });
     # TODO drop once castxml supports LLVM 23 (ASTContext::getRawCommentNoCache)
+    # https://github.com/NixOS/nixpkgs/pull/566321
     castxml = prev.castxml.override {
       llvmPackages = final.llvmPackages_22;
     };
@@ -99,27 +92,30 @@
           };
     };
     # TODO drop once nixpkgs mission-center updates DEST_NVTOP_DIR for cargo 1.100's
-    # build/<pkg>/<hash>/out layout
+    # build/<pkg>/<hash>/out layout (merged on master:
+    # https://github.com/NixOS/nixpkgs/pull/607267)
     mission-center = prev.mission-center.overrideAttrs (old: {
       postPatch = (old.postPatch or "") + ''
         mkdir -p "$NIX_BUILD_TOP/source/build/subprojects/magpie/src/debug/build/magpie-platform-linux"
         ln -s ../native "$NIX_BUILD_TOP/source/build/subprojects/magpie/src/debug/build/magpie-platform-linux/native"
       '';
     });
-    # TODO drop once nixpkgs qq adds nettle_3 to buildInputs or upstream QQ links against nettle 4
+    # TODO drop once nixpkgs qq adds nettle_3 to buildInputs or upstream QQ links
+    # against nettle 4 (merged on master:
+    # https://github.com/NixOS/nixpkgs/pull/607145)
     qq = prev.qq.overrideAttrs (old: {
       buildInputs =
         (old.buildInputs or [ ]) ++ lib.optionals prev.stdenv.hostPlatform.isLinux [ final.nettle_3 ];
     });
     pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
       (_pyFinal: pyPrev: {
-        # TODO drop once fastmcp updates test_storage_data_structure snapshot for
-        # mcp_1's OAuthClientInformationFull.issuer field
-        fastmcp = pyPrev.fastmcp.overrideAttrs (old: {
-          disabledTests = (old.disabledTests or [ ]) ++ [
-            "test_storage_data_structure"
-          ];
-        });
+        # TODO drop once fastmcp tests pass against nixpkgs's mcp_1 and xdist
+        # (test_storage_data_structure snapshot mismatch + flaky test_stateless_proxy):
+        # - https://github.com/NixOS/nixpkgs/issues/607352
+        # - https://github.com/NixOS/nixpkgs/pull/563493
+        fastmcp = pyPrev.fastmcp.overridePythonAttrs {
+          doCheck = false;
+        };
       })
     ];
   })
