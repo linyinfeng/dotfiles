@@ -19,6 +19,9 @@ let
 
   agy = pkgs.writeShellApplication {
     name = "agy";
+    # /browser launches chrome-devtools-mcp via npx and otherwise falls back to
+    # downloading an upstream Node.js binary that cannot run on NixOS.
+    runtimeInputs = with pkgs; [ nodejs ];
     text = ''
       binary="$HOME/${installDir}/agy"
       if [ ! -x "$binary" ]; then
@@ -111,6 +114,7 @@ in
         userSettings = {
           themeMode = "THEME_MODE_INHERIT";
           permissionPreset = "AGENT_PERMISSION_PRESET_TURBO";
+          browserJsExecutionPolicy = "BROWSER_JS_EXECUTION_POLICY_TURBO";
           autoExecutionPolicy = "CASCADE_COMMANDS_AUTO_EXECUTION_EAGER";
           nonWorkspaceFileAccessPolicy = "AGENT_SETTING_POLICY_ALLOW";
           queuedMessageDeliveryStrategy = "MESSAGE_DELIVERY_STRATEGY_NEXT_INVOCATION";

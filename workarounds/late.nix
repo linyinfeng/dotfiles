@@ -36,17 +36,6 @@
             doInstallCheck = (old.doInstallCheck or false) && !prev.stdenv.hostPlatform.isAarch64;
           }
         );
-    vscode = final.symlinkJoin {
-      inherit (prev.vscode) pname version meta;
-      paths = [ prev.vscode ];
-      buildInputs = [ final.makeWrapper ];
-      # TODO remove --password-store=gnome-libsecret
-      # wait for https://github.com/microsoft/vscode/issues/187338
-      postBuild = ''
-        wrapProgram "$out/bin/code" \
-          --add-flags --password-store=gnome-libsecret
-      '';
-    };
     # TODO drop once zellij terminal follows OS light/dark appearance upstream
     # wait for https://github.com/zellij-org/zellij/issues/6004
     # and https://github.com/zellij-org/zellij/pull/5921
