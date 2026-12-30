@@ -126,6 +126,7 @@ in
   };
 
   home.global-persistence.directories = [
+    ".agents"
     ".claude"
     ".codex"
     ".continue"
