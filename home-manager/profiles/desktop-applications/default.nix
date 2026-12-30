@@ -15,6 +15,7 @@ lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
       amberol
       calibre
       decibels
+      feishu
       file-roller
       geary
       gimp
@@ -22,6 +23,7 @@ lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
       gnome-text-editor
       inkscape
       kicad
+      lark-cli # added alongside feishu
       llm-agents.chatgpt
       loupe
       meld
@@ -100,12 +102,15 @@ lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
       ".ts3client"
       ".zotero"
       ".goldendict"
+      ".lark-cli"
 
       ".config/Codex"
       ".config/Antigravity"
       ".config/calibre"
       ".config/Element"
+      ".config/Feishu"
       ".config/icalingua"
+      ".config/LarkShell"
       ".config/QQ"
       ".config/unity3d" # unity3d game saves
       ".config/transmission-remote-gtk"
