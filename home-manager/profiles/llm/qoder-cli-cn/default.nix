@@ -76,10 +76,10 @@ lib.mkIf (lib.meta.availableOn pkgs.stdenv.hostPlatform pkgs.llm-agents.qoder-cl
 
   home.file = {
     ".qoder-cn/AGENTS.md".source = ../_context.md;
-    ".qoder-cn/skills" = {
-      source = ../_skills;
-      recursive = true;
-    };
+  };
+
+  home.merge.".qoder-cn/settings.json".value = {
+    skills.loadFromAgentsDirectory = true;
   };
 
   home.global-persistence.directories = [

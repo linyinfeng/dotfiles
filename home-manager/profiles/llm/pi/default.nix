@@ -167,10 +167,6 @@ in
 
   home.file = {
     ".pi/agent/extensions/host-status.ts".source = ./_extensions/host-status.ts;
-    ".pi/agent/skills" = {
-      source = ../_skills;
-      recursive = true;
-    };
     ".config/pi/web-search.json" = lib.mkIf (secretPaths ? piWebSearch) {
       source = mkOutOfStoreSymlink secretPaths.piWebSearch;
     };
