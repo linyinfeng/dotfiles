@@ -7,6 +7,7 @@
     helix.enable = true;
     llm = {
       antigravity.enable = true;
+      codex.enable = true;
       general.enable = true;
       pi.enable = true;
       qoder-cli-cn.enable = true;
