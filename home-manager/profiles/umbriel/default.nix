@@ -114,8 +114,11 @@ let
     include.optional.files = [ "noctalia.toml" ];
 
     general = {
-      # Let noctalia's notification actions activate their window.
-      focus_on_activate = true;
+      # Keep focus on the current window for untrusted activation requests
+      # (e.g. Zellij's visual bell) so they mark the window urgent instead of
+      # stealing focus; trusted activations such as clicking a noctalia
+      # notification still focus their target.
+      focus_on_activate = false;
       # Show the cheatsheet only on demand.
       show_cheatsheet = false;
     };
