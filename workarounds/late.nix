@@ -118,15 +118,6 @@
         ln -s ../native "$NIX_BUILD_TOP/source/build/subprojects/magpie/src/debug/build/magpie-platform-linux/native"
       '';
     });
-    # TODO drop once nixpkgs fixes nix-du integration tests for cargo 1.100's
-    # build/<pkg>/<hash>/out layout (cli_test_dir::TestDir::cmd cannot locate binary):
-    # https://github.com/NixOS/nixpkgs/issues/607475
-    nix-du = prev.nix-du.overrideAttrs (old: {
-      postPatch = (old.postPatch or "") + ''
-        substituteInPlace tests/common.rs \
-          --replace-fail 't.cmd()' 'Command::new(env!("CARGO_BIN_EXE_nix-du"))'
-      '';
-    });
     pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
       (pyFinal: pyPrev: {
         # TODO drop once fastmcp tests pass against nixpkgs's mcp_1 and xdist
