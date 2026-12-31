@@ -12,7 +12,6 @@ let
       config.services.darkman.package
     ];
     text = ''
-      ${lib.concatStringsSep "\n" cfg.themeModeChangedCommands}
       darkman set "$NOCTALIA_THEME_MODE"
     '';
   };
@@ -76,17 +75,10 @@ let
   };
 in
 {
-  options.programs.noctalia = {
-    extraSettings = lib.mkOption {
-      type = lib.types.attrs;
-      default = { };
-      description = "Extra settings merged into noctalia's settings, last.";
-    };
-    themeModeChangedCommands = lib.mkOption {
-      type = with lib.types; listOf str;
-      default = [ ];
-      description = "Commands run before the noctalia theme mode is applied, e.g. the compositor's screen transition.";
-    };
+  options.programs.noctalia.extraSettings = lib.mkOption {
+    type = lib.types.attrs;
+    default = { };
+    description = "Extra settings merged into noctalia's settings, last.";
   };
 
   config = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {

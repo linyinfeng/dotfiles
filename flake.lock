@@ -1492,7 +1492,6 @@
         "run0-sudo-shim": "run0-sudo-shim",
         "rust-overlay": "rust-overlay",
         "sops-nix": "sops-nix",
-        "system76-scheduler-niri": "system76-scheduler-niri",
         "systems": "systems",
         "treefmt-nix": "treefmt-nix",
         "tsukkomi": "tsukkomi",
@@ -1564,26 +1563,6 @@
       "original": {
         "owner": "Mic92",
         "repo": "sops-nix",
-        "type": "github"
-      }
-    },
-    "system76-scheduler-niri": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1777139849,
-        "narHash": "sha256-W9OFej3iM5okSG50EGEYkiGzDyOnFNu1laCqCdy0Kxw=",
-        "owner": "Kirottu",
-        "repo": "system76-scheduler-niri",
-        "rev": "2a184809783920bd00cee16167cd942653fea9e0",
-        "type": "github"
-      },
-      "original": {
-        "owner": "Kirottu",
-        "repo": "system76-scheduler-niri",
         "type": "github"
       }
     },
