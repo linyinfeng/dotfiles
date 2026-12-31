@@ -6,8 +6,6 @@
         daw.enable = true;
         midi.enable = true;
       };
-      graphical.noctalia.enable = true;
-      graphical.umbriel.enable = true;
       boot = {
         binfmt.enable = true;
         plymouth.enable = true;
