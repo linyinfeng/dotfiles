@@ -284,8 +284,11 @@
   "zitadel_issuer": "https://yinfeng-fsgmya.us1.zitadel.cloud",
   "zitadel_mas_client_id": "401766399703283526",
   "zitadel_mastodon_client_id": "403847773620872513",
+  "zitadel_observability_client_id": "406383540800885109",
+  "zitadel_observability_project_id": "406383540347900277",
   "zitadel_personal_oidc_client_id": "403767155860120897",
   "zitadel_synapse_client_id": "394607060265841364",
+  "zitadel_yinfeng_user_id": "394599460455923381",
   "hosts": {
     "hkg0": {
       "b2_backup_key_id": "00462cd88e29986000000002d",
