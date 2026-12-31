@@ -1,4 +1,4 @@
-"""Smart window closer for Umbriel and Niri with Zellij session awareness."""
+"""Smart window closer for Umbriel with Zellij session awareness."""
 
 import argparse
 import json
@@ -6,19 +6,13 @@ import os
 import re
 import subprocess
 import sys
-from dataclasses import dataclass
 from typing import Any
 
 ZELLIJ_APP_ID = "dev.zellij.Zellij"
 RANDOM_SESSION_RE = re.compile(r"^[a-z]+-[a-z]+$")
 IDLE_SHELLS = frozenset({"fish", "bash", "zsh", "sh", "nu", "elvish"})
 BUSY_ATTENTION_STATUSES = frozenset({"Working", "NeedsYou", "Failed"})
-
-
-@dataclass(frozen=True)
-class Compositor:
-    name: str
-    close_cmd: tuple[str, ...]
+CLOSE_CMD = ("umbriel", "msg", "window-close")
 
 
 def run_capture(cmd: list[str], *, timeout: float) -> str | None:
@@ -37,63 +31,40 @@ def run_capture(cmd: list[str], *, timeout: float) -> str | None:
     return result.stdout
 
 
-def detect_compositor() -> tuple[Compositor | None, tuple[str, str] | None]:
-    if os.environ.get("UMBRIEL_SOCKET"):
-        compositor = Compositor("umbriel", ("umbriel", "msg", "window-close"))
-        out = run_capture(["umbriel", "focused-window"], timeout=1)
-        if not out:
-            return compositor, None
-        lines = out.splitlines()
-        line = lines[0] if lines else ""
-        if not line:
-            return compositor, None
-        parts = line.split("\t")
-        app_id = parts[0].removeprefix("*")
-        title = parts[1] if len(parts) > 1 else ""
-        return compositor, (app_id, title)
-
-    if os.environ.get("NIRI_SOCKET"):
-        compositor = Compositor("niri", ("niri", "msg", "action", "close-window"))
-        out = run_capture(["niri", "msg", "-j", "focused-window"], timeout=1)
-        if not out:
-            return compositor, None
-        try:
-            data = json.loads(out)
-        except json.JSONDecodeError:
-            return compositor, None
-        if not isinstance(data, dict):
-            return compositor, None
-        raw_app = data.get("app_id")
-        raw_title = data.get("title")
-        app_id = raw_app if isinstance(raw_app, str) else ""
-        title = raw_title if isinstance(raw_title, str) else ""
-        return compositor, (app_id, title)
-
-    return None, None
+def get_focused_window() -> tuple[str, str] | None:
+    out = run_capture(["umbriel", "focused-window"], timeout=1)
+    if not out:
+        return None
+    lines = out.splitlines()
+    line = lines[0] if lines else ""
+    if not line:
+        return None
+    parts = line.split("\t")
+    app_id = parts[0].removeprefix("*")
+    title = parts[1] if len(parts) > 1 else ""
+    return app_id, title
 
 
-def close_window(compositor: Compositor) -> int:
+def close_window() -> int:
     try:
-        result = subprocess.run(compositor.close_cmd, check=False)
+        result = subprocess.run(CLOSE_CMD, check=False)
     except OSError:
         return 1
     return result.returncode
 
 
-def do_close(compositor: Compositor, *, dry_run: bool) -> int:
+def do_close(*, dry_run: bool) -> int:
     if dry_run:
-        print(f"ACTION: window-close ({compositor.name})")
+        print("ACTION: window-close (umbriel)")
         return 0
-    return close_window(compositor)
+    return close_window()
 
 
-def do_detach(
-    compositor: Compositor, session: str, reason: str, *, dry_run: bool
-) -> int:
+def do_detach(session: str, reason: str, *, dry_run: bool) -> int:
     if dry_run:
         print(f"ACTION: detach session={session} ({reason})")
         return 0
-    rc = close_window(compositor)
+    rc = close_window()
     if rc != 0:
         return rc
     try:
@@ -116,11 +87,11 @@ def do_detach(
     return 0
 
 
-def do_kill(compositor: Compositor, session: str, *, dry_run: bool) -> int:
+def do_kill(session: str, *, dry_run: bool) -> int:
     if dry_run:
         print(f"ACTION: kill session={session} (delete-session -f)")
         return 0
-    rc = close_window(compositor)
+    rc = close_window()
     if rc != 0:
         return rc
     try:
@@ -209,11 +180,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     dry_run: bool = args.dry_run
 
-    compositor, focused = detect_compositor()
-    if compositor is None:
+    if not os.environ.get("UMBRIEL_SOCKET"):
         if dry_run:
-            print("ACTION: noop (no supported compositor)")
+            print("ACTION: noop (no Umbriel session)")
         return 0
+
+    focused = get_focused_window()
     if focused is None:
         if dry_run:
             print("ACTION: noop (no focused window)")
@@ -221,46 +193,46 @@ def main(argv: list[str] | None = None) -> int:
 
     app_id, title = focused
     if app_id != ZELLIJ_APP_ID:
-        return do_close(compositor, dry_run=dry_run)
+        return do_close(dry_run=dry_run)
 
     session = title.removeprefix("zellij: ").partition(" | ")[0]
     if not session:
-        return do_close(compositor, dry_run=dry_run)
+        return do_close(dry_run=dry_run)
 
     sessions_out = run_capture(["zellij", "list-sessions", "-s"], timeout=1)
     sessions = set(sessions_out.splitlines()) if sessions_out is not None else set()
     if session not in sessions:
-        return do_close(compositor, dry_run=dry_run)
+        return do_close(dry_run=dry_run)
 
     clients_out = run_capture(
         ["zellij", "-s", session, "action", "list-clients"], timeout=1
     )
     if clients_out is None:
-        return do_detach(compositor, session, "failed to list clients", dry_run=dry_run)
+        return do_detach(session, "failed to list clients", dry_run=dry_run)
 
     client_lines = [line for line in clients_out.splitlines() if line.strip()]
     client_count = max(len(client_lines) - 1, 0)
     if client_count > 1:
-        return do_close(compositor, dry_run=dry_run)
+        return do_close(dry_run=dry_run)
 
     if not RANDOM_SESSION_RE.fullmatch(session):
-        return do_detach(compositor, session, "custom session name", dry_run=dry_run)
+        return do_detach(session, "custom session name", dry_run=dry_run)
 
     panes_json = run_capture(
         ["zellij", "-s", session, "action", "list-panes", "--all", "--json"],
         timeout=1,
     )
     if panes_json is None:
-        return do_detach(compositor, session, "failed to list panes", dry_run=dry_run)
+        return do_detach(session, "failed to list panes", dry_run=dry_run)
 
     try:
         reasons = extract_pane_reasons(panes_json)
     except (ValueError, TypeError):
-        return do_detach(compositor, session, "failed to parse panes", dry_run=dry_run)
+        return do_detach(session, "failed to parse panes", dry_run=dry_run)
 
     if reasons:
-        return do_detach(compositor, session, reasons, dry_run=dry_run)
-    return do_kill(compositor, session, dry_run=dry_run)
+        return do_detach(session, reasons, dry_run=dry_run)
+    return do_kill(session, dry_run=dry_run)
 
 
 if __name__ == "__main__":
