@@ -83,7 +83,7 @@ in
         colorScheme = "adaptive";
         lightColorScheme = "solarized light";
         darkColorScheme = "solarized dark";
-        altScreenMode = "default";
+        altScreenMode = "always";
         agentMode = "accept-edits";
         toolPermission = "always-proceed";
         allowNonWorkspaceAccess = true;
