@@ -5,10 +5,37 @@
   ...
 }:
 let
+  inherit (config.lib.self) data;
   vmEnabled = config.services.victoriametrics.enable;
   vlEnabled = config.services.victorialogs.enable;
+  oidcReadEnabled =
+    (vmEnabled || vlEnabled)
+    && (data ? zitadel_issuer)
+    && (data ? zitadel_observability_project_id)
+    && (data ? zitadel_yinfeng_user_id);
   vmUpstream = "http://127.0.0.1:${toString config.ports.victoriametrics}";
   vlUpstream = "http://127.0.0.1:${toString config.ports.victorialogs}";
+  escapeRegex = lib.escape (lib.stringToCharacters "\\.+*?()|[]{}^$");
+  indent =
+    spaces: text:
+    lib.concatMapStringsSep "\n" (line: spaces + line) (
+      lib.filter (line: line != "") (lib.splitString "\n" text)
+    );
+
+  vmReadQueryPaths = ''
+    - '/health'
+    - '/api/v1/(query|query_range|query_exemplars|series|labels|metadata|rules|alerts|format_query|parse_query)'
+    - '/api/v1/label/[^/]+/values'
+    - '/api/v1/status/(buildinfo|tsdb|active_queries|top_queries)'
+    - '/prometheus/api/v1/(query|query_range|query_exemplars|series|labels|metadata|rules|alerts|format_query|parse_query)'
+    - '/prometheus/api/v1/label/[^/]+/values'
+    - '/prometheus/api/v1/status/(buildinfo|tsdb|active_queries|top_queries)'
+  '';
+
+  vlReadPaths = ''
+    - '/health'
+    - '/select/logsql/.*'
+  '';
 
   vmUsers = ''
     - name: victoriametrics-write
@@ -25,14 +52,8 @@ let
         - src_hosts:
             - 'victoriametrics\..*'
           src_paths:
-            - '/health'
-            - '/api/v1/(query|query_range|query_exemplars|series|labels|metadata|rules|alerts|format_query|parse_query)'
-            - '/api/v1/label/[^/]+/values'
-            - '/api/v1/status/(buildinfo|tsdb|active_queries|top_queries)'
+    ${indent "        " vmReadQueryPaths}
             - '/api/v1/export(/.*)?'
-            - '/prometheus/api/v1/(query|query_range|query_exemplars|series|labels|metadata|rules|alerts|format_query|parse_query)'
-            - '/prometheus/api/v1/label/[^/]+/values'
-            - '/prometheus/api/v1/status/(buildinfo|tsdb|active_queries|top_queries)'
           url_prefix: '${vmUpstream}'
   '';
 
@@ -51,21 +72,51 @@ let
         - src_hosts:
             - 'victorialogs\..*'
           src_paths:
-            - '/health'
-            - '/select/logsql/.*'
+    ${indent "        " vlReadPaths}
           url_prefix: '${vlUpstream}'
   '';
 
+  oidcUrlMaps = lib.concatStrings (
+    lib.optional vmEnabled ''
+      - src_hosts:
+          - 'victoriametrics\..*'
+        src_paths:
+      ${indent "    " vmReadQueryPaths}
+        url_prefix: '${vmUpstream}'
+    ''
+    ++ lib.optional vlEnabled ''
+      - src_hosts:
+          - 'victorialogs\..*'
+        src_paths:
+      ${indent "    " vlReadPaths}
+        url_prefix: '${vlUpstream}'
+    ''
+  );
+
+  oidcUsers = ''
+    - name: observability-oidc-read
+      jwt:
+        oidc:
+          issuer: "${data.zitadel_issuer}"
+        match_claims:
+          iss: '${escapeRegex data.zitadel_issuer}'
+          aud: '${escapeRegex data.zitadel_observability_project_id}'
+          sub: '${escapeRegex data.zitadel_yinfeng_user_id}'
+        default_vm_access_claim: {}
+      url_map:
+    ${indent "    " oidcUrlMaps}
+  '';
+
   authUsersYaml = lib.concatStrings (
-    lib.optional vmEnabled vmUsers ++ lib.optional vlEnabled vlUsers
+    lib.optional vmEnabled vmUsers
+    ++ lib.optional vlEnabled vlUsers
+    ++ lib.optional oidcReadEnabled oidcUsers
   );
 in
 {
   sops.templates."vmauth-auth.yml".content = ''
     users:
-    ${lib.concatMapStringsSep "\n" (line: "  " + line) (
-      lib.filter (line: line != "") (lib.splitString "\n" authUsersYaml)
-    )}
+    ${indent "  " authUsersYaml}
   '';
 
   sops.secrets = lib.mkMerge [
@@ -97,8 +148,10 @@ in
     after = [
       "network.target"
     ]
+    ++ lib.optional oidcReadEnabled "network-online.target"
     ++ lib.optional vmEnabled "victoriametrics.service"
     ++ lib.optional vlEnabled "victorialogs.service";
+    wants = lib.optional oidcReadEnabled "network-online.target";
     restartTriggers = [ config.sops.templates."vmauth-auth.yml".file ];
     serviceConfig = {
       ExecStart = lib.escapeShellArgs [

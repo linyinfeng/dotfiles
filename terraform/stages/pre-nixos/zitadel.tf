@@ -29,3 +29,8 @@ output "zitadel_issuer" {
   value     = local.zitadel_issuer
   sensitive = false
 }
+
+output "zitadel_yinfeng_user_id" {
+  value     = one(data.zitadel_human_users.yinfeng.user_ids)
+  sensitive = false
+}
