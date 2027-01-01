@@ -8,15 +8,6 @@ let
   cfg = config.programs.antigravity-cli;
   installDir = ".local/share/antigravity-cli/bin";
 
-  appStoragePath =
-    if pkgs.stdenv.hostPlatform.isDarwin then
-      "Library/Application Support/Antigravity/app_storage.json"
-    else
-      ".config/Antigravity/app_storage.json";
-
-  manageHubStorage =
-    pkgs.stdenv.hostPlatform.isDarwin || config.world.profiles.desktop-applications.enable;
-
   agy = pkgs.writeShellApplication {
     name = "agy";
     # /browser launches chrome-devtools-mcp via npx and otherwise falls back to
@@ -76,8 +67,8 @@ in
       ".gemini/GEMINI.md".source = ../_context.md;
     };
 
-    # Both agy and Antigravity Hub rewrite their JSON configs at runtime, so
-    # merge declared preferences instead of linking read-only store files.
+    # Antigravity rewrites its JSON configs at runtime, so merge declared
+    # preferences instead of linking read-only store files.
     home.merge = {
       ".gemini/antigravity-cli/settings.json".value = {
         colorScheme = "adaptive";
@@ -115,14 +106,6 @@ in
           nonWorkspaceFileAccessPolicy = "AGENT_SETTING_POLICY_ALLOW";
           queuedMessageDeliveryStrategy = "MESSAGE_DELIVERY_STRATEGY_NEXT_INVOCATION";
         };
-      };
-    }
-    // lib.optionalAttrs manageHubStorage {
-      # Hub's SettingsService compares boolean toggles strictly with `=== "true"`.
-      ${appStoragePath}.value = {
-        "jetski.typeface" = "system";
-        keepComputerAwake = "true";
-        runInBackground = "true";
       };
     };
 

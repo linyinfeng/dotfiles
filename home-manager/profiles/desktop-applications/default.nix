@@ -46,10 +46,6 @@ lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     # TODO: drop the isAarch64 guard once libreoffice builds on aarch64-linux
     # (buildPhase fails there: git not found, dragonbox tarball missing).
     ++ lib.optionals (!pkgs.stdenv.hostPlatform.isAarch64) [ libreoffice ]
-    ++ optionalPkg [
-      "llm-agents"
-      "antigravity-hub"
-    ]
     # TODO: re-enable once nixpkgs updates teamspeak6-client past 6.0.0-beta5.2
     # (upstream removed the 6.0.0-beta5.2 tarball with HTTP 404).
     # ++ optionalPkg [ "teamspeak6-client" ]
@@ -105,7 +101,6 @@ lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
       ".lark-cli"
 
       ".config/Codex"
-      ".config/Antigravity"
       ".config/calibre"
       ".config/Element"
       ".config/Feishu"
