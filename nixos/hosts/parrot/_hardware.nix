@@ -176,6 +176,13 @@ lib.mkMerge [
       };
   }
 
+  {
+    # Enable Lenovo battery conservation mode by default (caps charging around 80%)
+    services.udev.extraRules = ''
+      ACTION=="add|bind", SUBSYSTEM=="platform", DRIVER=="ideapad_acpi", TEST=="conservation_mode", ATTR{conservation_mode}="1"
+    '';
+  }
+
   # powertop tweaks
   (
     let
