@@ -579,7 +579,7 @@ with lib;
       systemd.network.config.routeTables = {
         fw-tproxy = cfg.tproxy.routingTable;
       };
-      systemd.network.networks."80-fw-tproxy" = {
+      systemd.network.networks."80-lo" = {
         matchConfig = {
           Name = "lo";
         };

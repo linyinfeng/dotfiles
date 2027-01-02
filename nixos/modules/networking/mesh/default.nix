@@ -203,6 +203,11 @@ in
           default = pkgs.writeText "ipsec_host_cert.pem" cfg.ipsec.hostCert;
         };
         hostCertKeyFile = lib.mkOption { type = lib.types.path; };
+        ignoreRoutingTables = lib.mkOption {
+          type = with lib.types; listOf int;
+          default = [ ];
+          description = "Routing table IDs for strongSwan charon to ignore (e.g. local loopback tables).";
+        };
       };
     };
   };
@@ -213,12 +218,19 @@ in
         systemd.network.enable = true;
         networking.routerBasics.enable = true;
         networking.networkmanager.unmanaged = [ cfg.interfaces.dummy.name ];
-        services.strongswan-swanctl.strongswan.extraConfig = lib.mkIf config.networking.fw-proxy.tproxy.enable ''
-          charon {
-            # tproxy's routing table routes everything to lo
-            ignore_routing_tables = ${toString config.networking.fw-proxy.tproxy.routingTable}
-          }
-        '';
+        networking.mesh.ipsec.ignoreRoutingTables = lib.mkIf config.networking.fw-proxy.tproxy.enable [
+          config.networking.fw-proxy.tproxy.routingTable
+        ];
+        services.strongswan-swanctl.strongswan.extraConfig =
+          lib.mkIf (cfg.ipsec.ignoreRoutingTables != [ ])
+            ''
+              charon {
+                # routing tables that route everything to lo
+                ignore_routing_tables = ${
+                  lib.concatMapStringsSep " " toString (lib.unique cfg.ipsec.ignoreRoutingTables)
+                }
+              }
+            '';
       }
 
       # bird and device protocol
